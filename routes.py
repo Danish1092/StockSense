@@ -48,6 +48,7 @@ from market_data import get_market_movers_cached, format_number_wrapper
 from datetime import datetime
 import logging
 import time
+import threading
 from auth import login_required, handle_login, handle_signup_request, handle_signup_otp, handle_password_reset, verify_reset_code, reset_user_password
 from config import NEWS_API_KEY, BRAVE_API_KEY
 from chatbot_service import query_chatgpt_with_brave, brave_search
@@ -223,7 +224,7 @@ def index():
     try:
         # Show popup only when set by login and consume the flag so it won't repeat until next login
         show_popup = session.pop('show_popup', False)
-        gainers, losers = get_market_movers_cached(limit=10)
+        gainers, losers = _get_live_movers_with_fallback(limit=10)
         return render_template('index.html', gainers=gainers, losers=losers, format_number=format_number_wrapper, show_popup=show_popup)
     except Exception as e:
         logging.error(f"Error fetching market data: {e}")
@@ -320,11 +321,412 @@ from auth import login_required
 def dashboard():
     return render_template('dashboard.html')
 
+# ================= LIVE HOMEPAGE MARKET DATA (TTL-CACHED) =================
+_HOME_CACHE_TTL = 300  # 5 minutes
+_HOME_MARKET_LOCK = threading.Lock()
+_HOME_MARKET_CACHE = {
+    'payload': None,
+    'movers_pool': [],
+    'timestamp': 0.0,
+}
+
+_INDEX_HISTORY_LOCK = threading.Lock()
+_INDEX_HISTORY_CACHE = {}  # (key, range_key) -> {'payload': dict, 'timestamp': float}
+
+_HOME_INDICES_META = [
+    {'key': 'NIFTY', 'symbol': '^NSEI', 'name': 'NIFTY 50', 'exchange': 'NSE BENCHMARK'},
+    {'key': 'SENSEX', 'symbol': '^BSESN', 'name': 'SENSEX', 'exchange': 'BSE BENCHMARK'},
+    {'key': 'BANKNIFTY', 'symbol': '^NSEBANK', 'name': 'BANK NIFTY', 'exchange': 'NSE SECTORAL'},
+]
+
+_HOME_EXTRAS_META = [
+    {'key': 'INDIAVIX', 'symbol': '^INDIAVIX', 'name': 'INDIA VIX', 'exchange': 'NSE VOLATILITY'},
+]
+
+_HOME_FLAGSHIP_META = [
+    {'symbol': 'TCS.NS', 'short': 'TCS', 'name': 'Tata Consultancy Services', 'sector': 'IT Services', 'logo': 'images/logos/tcs.png'},
+    {'symbol': 'RELIANCE.NS', 'short': 'RELIANCE', 'name': 'Reliance Industries Ltd', 'sector': 'Energy & Telecom', 'logo': 'images/logos/reliance.png'},
+    {'symbol': 'INFY.NS', 'short': 'INFY', 'name': 'Infosys Limited', 'sector': 'IT Services', 'logo': 'images/logos/infosys.png'},
+    {'symbol': 'HDFCBANK.NS', 'short': 'HDFCBANK', 'name': 'HDFC Bank Limited', 'sector': 'Private Banking', 'logo': 'images/logos/hdfc.png'},
+    {'symbol': 'ICICIBANK.NS', 'short': 'ICICIBANK', 'name': 'ICICI Bank Limited', 'sector': 'Private Banking', 'logo': 'images/logos/icici.png'},
+    {'symbol': 'SBIN.NS', 'short': 'SBIN', 'name': 'State Bank of India', 'sector': 'PSU Banking', 'logo': 'images/logos/sbi.png'},
+    {'symbol': 'BHARTIARTL.NS', 'short': 'BHARTIARTL', 'name': 'Bharti Airtel Limited', 'sector': 'Telecom', 'logo': 'images/logos/bharti.png'},
+    {'symbol': 'ITC.NS', 'short': 'ITC', 'name': 'ITC Limited', 'sector': 'FMCG', 'logo': 'images/logos/itc.png'},
+    {'symbol': 'LT.NS', 'short': 'LT', 'name': 'Larsen & Toubro Limited', 'sector': 'Infrastructure', 'logo': 'images/logos/landt.png'},
+    {'symbol': 'AXISBANK.NS', 'short': 'AXISBANK', 'name': 'Axis Bank Limited', 'sector': 'Private Banking', 'logo': 'images/logos/axis.png'},
+]
+
+_HOME_MOVERS_EXTRA_META = [
+    {'symbol': 'WIPRO.NS', 'short': 'WIPRO', 'name': 'Wipro Limited'},
+    {'symbol': 'HCLTECH.NS', 'short': 'HCLTECH', 'name': 'HCL Technologies Ltd'},
+    {'symbol': 'MARUTI.NS', 'short': 'MARUTI', 'name': 'Maruti Suzuki India Ltd'},
+    {'symbol': 'SUNPHARMA.NS', 'short': 'SUNPHARMA', 'name': 'Sun Pharmaceutical Inds'},
+    {'symbol': 'TATASTEEL.NS', 'short': 'TATASTEEL', 'name': 'Tata Steel Limited'},
+    {'symbol': 'BAJFINANCE.NS', 'short': 'BAJFINANCE', 'name': 'Bajaj Finance Limited'},
+    {'symbol': 'HINDUNILVR.NS', 'short': 'HINDUNILVR', 'name': 'Hindustan Unilever Ltd'},
+    {'symbol': 'KOTAKBANK.NS', 'short': 'KOTAKBANK', 'name': 'Kotak Mahindra Bank Ltd'},
+    {'symbol': 'ADANIENT.NS', 'short': 'ADANIENT', 'name': 'Adani Enterprises Ltd'},
+    {'symbol': 'POWERGRID.NS', 'short': 'POWERGRID', 'name': 'Power Grid Corp of India'},
+]
+
+_HOME_SECTORS_META = [
+    {'name': 'IT', 'symbol': '^CNXIT'},
+    {'name': 'Banking', 'symbol': '^NSEBANK'},
+    {'name': 'Energy', 'symbol': '^CNXENERGY'},
+    {'name': 'FMCG', 'symbol': '^CNXFMCG'},
+    {'name': 'Auto', 'symbol': '^CNXAUTO'},
+    {'name': 'Pharma', 'symbol': '^CNXPHARMA'},
+]
+
+_INDEX_HISTORY_MAP = {item['key']: item for item in _HOME_INDICES_META}
+_INDEX_HISTORY_RANGES = {
+    '1W': '5d',
+    '1M': '1mo',
+    '3M': '3mo',
+    '1Y': '1y',
+}
+
+
+def _extract_series_for_symbol(df, field, symbol):
+    """Safely extract a numeric Series (without NaNs) for `symbol` from a yf.download DataFrame."""
+    if df is None or df.empty:
+        return None
+    try:
+        if isinstance(df.columns, pd.MultiIndex):
+            if field not in df.columns.get_level_values(0):
+                return None
+            sub = df[field]
+            if symbol not in sub.columns:
+                return None
+            series = pd.to_numeric(sub[symbol], errors='coerce').dropna()
+        else:
+            if field not in df.columns:
+                return None
+            series = pd.to_numeric(df[field], errors='coerce').dropna()
+        series = series[np.isfinite(series)]
+        return series if not series.empty else None
+    except Exception:
+        return None
+
+
+def _compute_quote_from_df(df, symbol):
+    """Compute latest price, change, change_pct, high, low, volume for a symbol."""
+    close_s = _extract_series_for_symbol(df, 'Close', symbol)
+    if close_s is None or len(close_s) == 0:
+        return None
+
+    price = float(close_s.iloc[-1])
+    prev_close = float(close_s.iloc[-2]) if len(close_s) >= 2 else price
+    change = price - prev_close
+    change_pct = (change / prev_close) * 100.0 if prev_close else 0.0
+
+    high_s = _extract_series_for_symbol(df, 'High', symbol)
+    low_s = _extract_series_for_symbol(df, 'Low', symbol)
+    vol_s = _extract_series_for_symbol(df, 'Volume', symbol)
+
+    high_val = float(high_s.iloc[-1]) if high_s is not None and len(high_s) > 0 else price
+    low_val = float(low_s.iloc[-1]) if low_s is not None and len(low_s) > 0 else price
+    vol_val = int(vol_s.iloc[-1]) if vol_s is not None and len(vol_s) > 0 else 0
+
+    return {
+        'price': round(price, 2),
+        'change': round(change, 2),
+        'change_pct': round(change_pct, 2),
+        'high': round(high_val, 2),
+        'low': round(low_val, 2),
+        'volume': vol_val,
+    }
+
+
+def _get_home_market_data_cached(force_refresh=False):
+    """Fetch and 5-minute TTL-cache live homepage indices, flagship stocks, sectors, and movers pool."""
+    now = time.time()
+    if (
+        not force_refresh
+        and _HOME_MARKET_CACHE['payload'] is not None
+        and (now - _HOME_MARKET_CACHE['timestamp']) < _HOME_CACHE_TTL
+    ):
+        return _HOME_MARKET_CACHE['payload'], _HOME_MARKET_CACHE['movers_pool']
+
+    with _HOME_MARKET_LOCK:
+        now = time.time()
+        if (
+            not force_refresh
+            and _HOME_MARKET_CACHE['payload'] is not None
+            and (now - _HOME_MARKET_CACHE['timestamp']) < _HOME_CACHE_TTL
+        ):
+            return _HOME_MARKET_CACHE['payload'], _HOME_MARKET_CACHE['movers_pool']
+
+        # Deduplicate all symbols for a single fast batched yfinance request
+        all_symbols = []
+        seen = set()
+        for group in (_HOME_INDICES_META, _HOME_EXTRAS_META, _HOME_FLAGSHIP_META, _HOME_MOVERS_EXTRA_META, _HOME_SECTORS_META):
+            for item in group:
+                sym = item['symbol']
+                if sym not in seen:
+                    seen.add(sym)
+                    all_symbols.append(sym)
+
+        try:
+            df = yf.download(
+                all_symbols,
+                period='5d',
+                progress=False,
+                threads=True,
+                auto_adjust=False,
+            )
+        except Exception as e:
+            logging.error(f"Home market data yf.download failed: {e}", exc_info=True)
+            df = None
+
+        indices = []
+        for meta in _HOME_INDICES_META:
+            q = _compute_quote_from_df(df, meta['symbol'])
+            if q:
+                indices.append({
+                    'key': meta['key'],
+                    'symbol': meta['symbol'],
+                    'name': meta['name'],
+                    'exchange': meta['exchange'],
+                    'price': q['price'],
+                    'change': q['change'],
+                    'change_pct': q['change_pct'],
+                    'high': q['high'],
+                    'low': q['low'],
+                })
+
+        ticker_extras = []
+        for meta in _HOME_EXTRAS_META:
+            q = _compute_quote_from_df(df, meta['symbol'])
+            if q:
+                ticker_extras.append({
+                    'key': meta['key'],
+                    'symbol': meta['symbol'],
+                    'name': meta['name'],
+                    'exchange': meta['exchange'],
+                    'price': q['price'],
+                    'change': q['change'],
+                    'change_pct': q['change_pct'],
+                })
+
+        flagship = []
+        movers_pool = []
+        for meta in _HOME_FLAGSHIP_META:
+            q = _compute_quote_from_df(df, meta['symbol'])
+            if q:
+                flagship.append({
+                    'symbol': meta['symbol'],
+                    'short': meta['short'],
+                    'name': meta['name'],
+                    'sector': meta['sector'],
+                    'logo': meta['logo'],
+                    'price': q['price'],
+                    'change': q['change'],
+                    'change_pct': q['change_pct'],
+                })
+                movers_pool.append({
+                    'symbol': meta['symbol'],
+                    'short': meta['short'],
+                    'name': meta['name'],
+                    'price': q['price'],
+                    'change': q['change'],
+                    'change_percent': q['change_pct'],
+                    'volume': q['volume'],
+                    'source': 'Yahoo Finance',
+                })
+
+        for meta in _HOME_MOVERS_EXTRA_META:
+            q = _compute_quote_from_df(df, meta['symbol'])
+            if q:
+                movers_pool.append({
+                    'symbol': meta['symbol'],
+                    'short': meta['short'],
+                    'name': meta['name'],
+                    'price': q['price'],
+                    'change': q['change'],
+                    'change_percent': q['change_pct'],
+                    'volume': q['volume'],
+                    'source': 'Yahoo Finance',
+                })
+
+        sectors = []
+        for meta in _HOME_SECTORS_META:
+            q = _compute_quote_from_df(df, meta['symbol'])
+            if q:
+                sectors.append({
+                    'name': meta['name'],
+                    'symbol': meta['symbol'],
+                    'change_pct': q['change_pct'],
+                })
+
+        if indices or flagship:
+            payload = {
+                'indices': indices,
+                'ticker_extras': ticker_extras,
+                'flagship': flagship,
+                'sectors': sectors,
+                'updated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            }
+            _HOME_MARKET_CACHE['payload'] = payload
+            _HOME_MARKET_CACHE['movers_pool'] = movers_pool
+            _HOME_MARKET_CACHE['timestamp'] = time.time()
+            return payload, movers_pool
+
+        # If fetch failed, return stale cache if present rather than caching empty data
+        return _HOME_MARKET_CACHE['payload'], _HOME_MARKET_CACHE['movers_pool']
+
+
+def _get_live_movers_with_fallback(limit=10):
+    """Use get_market_movers_cached first; fall back to live yfinance Nifty movers if scrapers return empty."""
+    gainers, losers = get_market_movers_cached(limit=limit)
+    if gainers and losers:
+        return gainers[:limit], losers[:limit]
+
+    _, pool = _get_home_market_data_cached(force_refresh=False)
+    if not pool:
+        return gainers[:limit], losers[:limit]
+
+    if not gainers:
+        pos = [s for s in pool if s['change_percent'] > 0]
+        gainers = sorted(pos if pos else pool, key=lambda x: x['change_percent'], reverse=True)[:limit]
+    if not losers:
+        neg = [s for s in pool if s['change_percent'] < 0]
+        losers = sorted(neg if neg else pool, key=lambda x: x['change_percent'])[:limit]
+
+    return gainers[:limit], losers[:limit]
+
+
+@app.route('/api/home-market-data')
+def home_market_data_api():
+    """Return TTL-cached live indices, flagship NSE stocks, and sector momentum."""
+    try:
+        refresh = str(request.args.get('refresh', '')).lower() in ('1', 'true', 'yes')
+        payload, _ = _get_home_market_data_cached(force_refresh=refresh)
+        if not payload:
+            return jsonify({
+                'error': 'Live market data temporarily unavailable',
+                'indices': [],
+                'ticker_extras': [],
+                'flagship': [],
+                'sectors': [],
+                'updated_at': None,
+            }), 503
+        return jsonify(payload)
+    except Exception as e:
+        logging.error(f"/api/home-market-data error: {e}", exc_info=True)
+        return jsonify({'error': 'Failed to load live market data'}), 500
+
+
+@app.route('/api/index-history')
+def index_history_api():
+    """Return TTL-cached historical price series for NIFTY, SENSEX, or BANKNIFTY."""
+    key = (request.args.get('key') or 'NIFTY').strip().upper()
+    range_key = (request.args.get('range') or '1M').strip().upper()
+    refresh = str(request.args.get('refresh', '')).lower() in ('1', 'true', 'yes')
+
+    if key not in _INDEX_HISTORY_MAP:
+        return jsonify({'error': f"Invalid index key '{key}'. Allowed: {list(_INDEX_HISTORY_MAP.keys())}"}), 400
+    if range_key not in _INDEX_HISTORY_RANGES:
+        return jsonify({'error': f"Invalid range '{range_key}'. Allowed: {list(_INDEX_HISTORY_RANGES.keys())}"}), 400
+
+    cache_key = (key, range_key)
+    now = time.time()
+    cached = _INDEX_HISTORY_CACHE.get(cache_key)
+    if not refresh and cached and (now - cached['timestamp']) < _HOME_CACHE_TTL:
+        return jsonify(cached['payload'])
+
+    meta = _INDEX_HISTORY_MAP[key]
+    yf_period = _INDEX_HISTORY_RANGES[range_key]
+
+    with _INDEX_HISTORY_LOCK:
+        now = time.time()
+        cached = _INDEX_HISTORY_CACHE.get(cache_key)
+        if not refresh and cached and (now - cached['timestamp']) < _HOME_CACHE_TTL:
+            return jsonify(cached['payload'])
+
+        try:
+            hist = yf.Ticker(meta['symbol']).history(period=yf_period)
+            if hist is None or hist.empty or 'Close' not in hist.columns:
+                if cached:
+                    return jsonify(cached['payload'])
+                return jsonify({'error': f"No historical data available for {meta['name']}"}), 503
+
+            labels = []
+            values = []
+            highs = []
+            lows = []
+
+            for dt, row in hist.iterrows():
+                try:
+                    close_val = float(row['Close'])
+                    if pd.isna(close_val) or not np.isfinite(close_val):
+                        continue
+                    labels.append(dt.strftime('%Y-%m-%d'))
+                    values.append(round(close_val, 2))
+                    if 'High' in hist.columns:
+                        h_val = float(row['High'])
+                        if not pd.isna(h_val) and np.isfinite(h_val):
+                            highs.append(h_val)
+                    if 'Low' in hist.columns:
+                        l_val = float(row['Low'])
+                        if not pd.isna(l_val) and np.isfinite(l_val):
+                            lows.append(l_val)
+                except (ValueError, TypeError):
+                    continue
+
+            if not values:
+                if cached:
+                    return jsonify(cached['payload'])
+                return jsonify({'error': f"No valid price points for {meta['name']}"}), 503
+
+            price = values[-1]
+            start_price = values[0]
+            change = round(price - start_price, 2)
+            change_pct = round((change / start_price) * 100.0, 2) if start_price else 0.0
+
+            prev_day = values[-2] if len(values) >= 2 else price
+            day_change = round(price - prev_day, 2)
+            day_change_pct = round((day_change / prev_day) * 100.0, 2) if prev_day else 0.0
+
+            period_high = round(max(highs) if highs else max(values), 2)
+            period_low = round(min(lows) if lows else min(values), 2)
+
+            payload = {
+                'key': meta['key'],
+                'symbol': meta['symbol'],
+                'name': meta['name'],
+                'exchange': meta['exchange'],
+                'range': range_key,
+                'labels': labels,
+                'values': values,
+                'high': period_high,
+                'low': period_low,
+                'price': price,
+                'change': change,
+                'change_pct': change_pct,
+                'day_change': day_change,
+                'day_change_pct': day_change_pct,
+                'updated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            }
+            _INDEX_HISTORY_CACHE[cache_key] = {
+                'payload': payload,
+                'timestamp': time.time(),
+            }
+            return jsonify(payload)
+        except Exception as e:
+            logging.error(f"/api/index-history error for {key} ({range_key}): {e}", exc_info=True)
+            if cached:
+                return jsonify(cached['payload'])
+            return jsonify({'error': f"Failed to load history for {meta['name']}"}), 503
+
+
 # Market data API
 @app.route('/api/market-movers')
 def market_movers_api():
     try:
-        gainers, losers = get_market_movers_cached(limit=5)
+        limit = request.args.get('limit', 10, type=int) or 10
+        limit = max(1, min(limit, 20))
+        gainers, losers = _get_live_movers_with_fallback(limit=limit)
         return jsonify({
             'gainers': gainers,
             'losers': losers,
@@ -954,10 +1356,17 @@ def stock_history():
 @app.route('/api/predict')
 def predict_api():
     symbol = request.args.get('symbol')
-    days = int(request.args.get('days', 7))
+    try:
+        days = int(request.args.get('days', 7))
+    except (ValueError, TypeError):
+        days = 7
+    days = max(1, min(days, 7))
     period = request.args.get('period', '1y')
     # Use model from app config, but allow override from request
-    model_choice = int(request.args.get('model', app.config.get('DEFAULT_MODEL', 0)))
+    try:
+        model_choice = int(request.args.get('model', app.config.get('DEFAULT_MODEL', 0)))
+    except (ValueError, TypeError):
+        model_choice = int(app.config.get('DEFAULT_MODEL', 0))
 
     if not symbol:
         return jsonify({'error': 'No symbol provided'}), 400

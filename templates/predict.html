@@ -1,99 +1,286 @@
 {% extends "base.html" %}
-{% block title %}Predict Price - StockSense{% endblock %}
+{% block title %}Predict Stock Price & Ticker Lookup - StockSense{% endblock %}
 
 {% block content %}
+{% set company_meta = {
+    'TCS': {'full': 'Tata Consultancy Services', 'sector': 'IT & Consulting'},
+    'RELIANCE': {'full': 'Reliance Industries Ltd.', 'sector': 'Energy & Telecom'},
+    'INFY': {'full': 'Infosys Limited', 'sector': 'IT Services'},
+    'HDFCBANK': {'full': 'HDFC Bank Limited', 'sector': 'Banking & Finance'},
+    'ICICIBANK': {'full': 'ICICI Bank Limited', 'sector': 'Banking & Finance'},
+    'SBIN': {'full': 'State Bank of India', 'sector': 'PSU Banking'},
+    'ITC': {'full': 'ITC Limited', 'sector': 'FMCG & Consumer'},
+    'LT': {'full': 'Larsen & Toubro Ltd.', 'sector': 'Infrastructure'},
+    'AXISBANK': {'full': 'Axis Bank Limited', 'sector': 'Banking & Finance'},
+    'BHARTIARTL': {'full': 'Bharti Airtel Limited', 'sector': 'Telecommunications'}
+} %}
+
+{% set global_featured = [
+    {'symbol': 'AAPL', 'name': 'Apple Inc.', 'sector': 'Consumer Tech', 'market': 'NASDAQ'},
+    {'symbol': 'NVDA', 'name': 'NVIDIA Corporation', 'sector': 'Semiconductors & AI', 'market': 'NASDAQ'},
+    {'symbol': 'MSFT', 'name': 'Microsoft Corporation', 'sector': 'Cloud & Enterprise', 'market': 'NASDAQ'},
+    {'symbol': 'GOOGL', 'name': 'Alphabet Inc.', 'sector': 'Internet & AI', 'market': 'NASDAQ'},
+    {'symbol': 'AMZN', 'name': 'Amazon.com, Inc.', 'sector': 'E-Commerce & Cloud', 'market': 'NASDAQ'},
+    {'symbol': 'TSLA', 'name': 'Tesla, Inc.', 'sector': 'EV & Clean Energy', 'market': 'NASDAQ'},
+    {'symbol': 'META', 'name': 'Meta Platforms, Inc.', 'sector': 'Social & AI', 'market': 'NASDAQ'},
+    {'symbol': 'AMD', 'name': 'Advanced Micro Devices', 'sector': 'Semiconductors', 'market': 'NASDAQ'}
+] %}
 
 <!-- Auth-required overlay (shown when not signed in) -->
-<div id="authOverlayPredict" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm">
+<div id="authOverlayPredict" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-md p-4">
     <div role="dialog" aria-modal="true" aria-labelledby="authPredictTitle"
-         class="bg-gradient-to-br from-black/90 via-gray-900/95 to-black/90 rounded-3xl border border-green-800/40 p-6 max-w-lg w-full mx-4 text-center shadow-2xl transform transition-transform duration-200">
-        <h2 id="authPredictTitle" class="text-2xl font-bold text-green-400 mb-2">Please Sign In</h2>
-        <p class="text-green-200 text-sm mb-6">You must be signed in to view predictions. Sign in to access this page.</p>
-        <div class="flex items-center justify-center gap-4">
-            <a href="{{ url_for('login') }}" class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-full font-medium shadow">Sign In</a>
-            <button onclick="closeAuthPredict()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-green-700 text-green-200 hover:bg-green-900/20">Close</button>
+         class="ss-card rounded-2xl p-7 max-w-md w-full text-center shadow-2xl">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mx-auto mb-4 text-emerald-600 dark:text-emerald-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+        </div>
+        <h2 id="authPredictTitle" class="text-2xl font-bold text-slate-900 dark:text-white mb-2">Sign In Required</h2>
+        <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+            Sign in to your StockSense account to unlock AI stock price forecasts, interactive technical charts, and the AI Equity Analyst.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="{{ url_for('login', next=url_for('predict')) }}"
+               class="ss-btn-primary w-full sm:w-auto px-6 py-2.5 rounded-xl">
+                <span>Sign In</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </a>
+            <button type="button" onclick="closeAuthPredict()"
+                    class="ss-btn-secondary w-full sm:w-auto px-5 py-2.5 rounded-xl">
+                Back to Home
+            </button>
         </div>
     </div>
 </div>
 
-<div class="min-h-screen bg-black py-12 px-4 flex flex-col items-center justify-center">
+<div class="relative z-10 min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto space-y-10">
 
-    <div class="bg-black/80 backdrop-blur-md rounded-3xl shadow-2xl border border-green-700/40 
-                p-10 w-full max-w-7xl mx-auto">
+        <!-- Hero & Universal Search Terminal -->
+        <section class="ss-glass relative rounded-3xl p-6 sm:p-10">
+            <div class="max-w-3xl mx-auto text-center">
+                <!-- Status Pill -->
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold tracking-wide uppercase mb-4">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>AI Price Forecasting &amp; Equity Terminal</span>
+                </div>
 
-        <!-- Heading -->
-        <div class="text-center mb-12">
-            <h1 class="text-4xl font-extrabold text-green-400 tracking-wide drop-shadow mb-3">
-                Select a Company to Predict Price
-            </h1>
-            <p class="text-green-300/80 text-base">
-                Choose any company below to get AI-powered stock price predictions.
-            </p>
-        </div>
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
+                    Select a Company to <span class="text-emerald-600 dark:text-emerald-400">Predict &amp; Analyze</span>
+                </h1>
+                <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                    Run multi-day <span class="font-semibold text-slate-900 dark:text-white">XGBoost</span> &amp; <span class="font-semibold text-slate-900 dark:text-white">LSTM</span> price forecasts on trained NSE blue-chip equities, or look up any NSE / NASDAQ stock for live technical charts and AI Analyst insights.
+                </p>
 
-        <!-- Company Cards -->
-        <form method="get" action="{{ url_for('info') }}">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 place-items-center">
-
-                {% for company in companies %}
-                <button
-                    type="submit"
-                    name="company"
-                    value="{{ company.symbol }}"
-                    class="group relative w-full max-w-md
-                           rounded-3xl overflow-hidden
-                           bg-gradient-to-b from-black via-black to-green-950/40
-                           border border-green-500/50
-                           shadow-2xl shadow-green-900/40
-                           hover:border-green-400 hover:shadow-green-500/80
-                           hover:-translate-y-2 hover:scale-[1.02]
-                           transition-all duration-300 ease-out
-                           focus:outline-none focus:ring-2 focus:ring-green-400
-
-                           {% if loop.last and companies|length % 3 == 1 %}
-                               lg:col-start-2
-                           {% elif loop.last and companies|length % 3 == 2 %}
-                               lg:col-start-2
-                           {% endif %}
-                           ">
-
-                    <!-- Glow ring -->
-                    <div class="pointer-events-none absolute inset-0 rounded-3xl opacity-0
-                                group-hover:opacity-100 bg-green-500/10 blur-xl transition-opacity"></div>
-
-                    <!-- Card content -->
-                    <div class="relative z-10 flex flex-col h-full">
-
-                        <!-- Image on top -->
-                        <div class="w-full h-40 md:h-44 overflow-hidden">
-                            <img
-                                src="{{ url_for('static', filename=company_logos[company.symbol]) }}"
-                                alt="{{ company.display }} image"
-                                class="w-full h-full object-cover"
-                            >
+                <!-- Search & Autocomplete Box -->
+                <div class="mt-7 max-w-2xl mx-auto text-left">
+                    <div class="relative" id="predictSearchContainer">
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <div class="relative flex-1">
+                                <span class="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 dark:text-slate-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                                    </svg>
+                                </span>
+                                <input
+                                    id="predictStockSearch"
+                                    type="search"
+                                    autocomplete="off"
+                                    placeholder="Search by ticker or company (e.g. TCS, RELIANCE, AAPL, NVDA)..."
+                                    aria-label="Search NSE and NASDAQ stocks"
+                                    aria-expanded="false"
+                                    aria-controls="predictSuggestions"
+                                    class="ss-input pl-11 pr-4 py-3.5 rounded-xl text-sm"
+                                />
+                            </div>
+                            <button
+                                id="predictSearchSubmit"
+                                type="button"
+                                class="ss-btn-primary px-6 py-3.5 rounded-xl shrink-0">
+                                <span>Analyze Ticker</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                </svg>
+                            </button>
                         </div>
 
-                        <!-- Info area below -->
-                        <div class="flex flex-col items-center justify-center gap-2 px-4 py-4
-                                    bg-gradient-to-b from-black/70 via-black/80 to-black/60">
-
-                            <span class="text-lg md:text-xl font-bold text-green-200 tracking-wide text-center">
-                                {{ company.display }}
-                            </span>
-
-                            <span class="text-[11px] md:text-xs text-green-300/80 uppercase tracking-[0.22em]">
-                                View Prediction
-                            </span>
-
-                            <!-- Accent line -->
-                            <div class="mt-1 h-px w-12 bg-gradient-to-r from-transparent via-green-400 to-transparent opacity-70"></div>
+                        <!-- Autocomplete Dropdown -->
+                        <div
+                            id="predictSuggestions"
+                            role="listbox"
+                            style="background-color: var(--ss-surface-solid); border-color: var(--ss-border);"
+                            class="hidden absolute left-0 right-0 mt-2 rounded-2xl border shadow-2xl z-40 max-h-80 overflow-y-auto divide-y divide-slate-200/70 dark:divide-emerald-500/10">
                         </div>
                     </div>
-                </button>
-                {% endfor %}
 
+                    <!-- Market Filter Pills & Ticker Universe Stats -->
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5" role="group" aria-label="Filter search by exchange">
+                            <span class="text-slate-500 dark:text-slate-400 mr-1">Market:</span>
+                            <button type="button" data-market="ALL" class="market-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 text-white transition-colors">
+                                All
+                            </button>
+                            <button type="button" data-market="NSE" class="market-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-200/70 dark:bg-emerald-500/10 text-slate-700 dark:text-slate-300 hover:bg-emerald-500/15 dark:hover:bg-emerald-500/20 transition-colors">
+                                NSE India
+                            </button>
+                            <button type="button" data-market="NASDAQ" class="market-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-200/70 dark:bg-emerald-500/10 text-slate-700 dark:text-slate-300 hover:bg-emerald-500/15 dark:hover:bg-emerald-500/20 transition-colors">
+                                NASDAQ US
+                            </button>
+                        </div>
+                        <span id="stockUniverseCount" class="font-mono text-slate-500 dark:text-slate-400">
+                            Loading ticker directory...
+                        </span>
+                    </div>
+                </div>
             </div>
-        </form>
+        </section>
+
+        <!-- Section 1: AI-Trained NSE Blue-Chip Models -->
+        <section aria-labelledby="trainedModelsHeading" class="space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="ss-badge-gain font-mono uppercase tracking-wider text-[11px]">
+                            ML Models Ready
+                        </span>
+                        <span class="text-xs font-mono text-slate-500 dark:text-slate-400">XGBoost + LSTM Neural Forecast</span>
+                    </div>
+                    <h2 id="trainedModelsHeading" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                        Featured NSE Blue-Chip Predictions
+                    </h2>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Click any company below to open interactive charts &amp; run AI price predictions
+                </p>
+            </div>
+
+            <form method="get" action="{{ url_for('info') }}">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5">
+                    {% for company in companies %}
+                    {% set clean_key = company.display | upper %}
+                    {% set meta = company_meta.get(clean_key, {'full': company.display, 'sector': 'NSE Equity'}) %}
+                    {% set raw_logo = company_logos.get(company.symbol, 'images/default-stock.webp') %}
+                    {% if not raw_logo or 'default.png' in raw_logo %}
+                        {% set safe_logo = 'images/default-stock.webp' %}
+                    {% else %}
+                        {% set safe_logo = raw_logo %}
+                    {% endif %}
+                    <button
+                        type="submit"
+                        name="company"
+                        value="{{ company.symbol }}"
+                        data-card-symbol="{{ company.symbol | upper }}"
+                        data-card-name="{{ meta.full | lower }}"
+                        class="predict-company-card ss-card group relative w-full text-left rounded-2xl p-5
+                               hover:border-emerald-500 dark:hover:border-emerald-400
+                               hover:-translate-y-1 transition-all duration-200
+                               focus:outline-none focus:ring-2 focus:ring-emerald-500 flex flex-col justify-between gap-4">
+
+                        <!-- Top Row: Logo + Ticker & Exchange -->
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="w-12 h-12 rounded-xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+                                <img
+                                    src="{{ url_for('static', filename=safe_logo) }}"
+                                    alt="{{ company.display }} logo"
+                                    loading="lazy"
+                                    onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/default-stock.webp') }}';"
+                                    class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
+                                >
+                            </div>
+                            <span class="ss-badge-neutral font-mono text-[11px]">
+                                NSE
+                            </span>
+                        </div>
+
+                        <!-- Middle Row: Ticker + Full Name + Sector -->
+                        <div>
+                            <div class="flex items-baseline gap-1.5">
+                                <span class="font-mono text-lg font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                    {{ company.display }}
+                                </span>
+                                <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">.NS</span>
+                            </div>
+                            <p class="text-sm font-medium text-slate-700 dark:text-slate-200 line-clamp-1 mt-0.5">
+                                {{ meta.full }}
+                            </p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                {{ meta.sector }}
+                            </p>
+                        </div>
+
+                        <!-- Bottom Row: AI Forecast Pill + Arrow -->
+                        <div class="pt-3 border-t border-slate-200/70 dark:border-emerald-500/15 flex items-center justify-between text-xs">
+                            <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                AI Forecast
+                            </span>
+                            <span class="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                <span>Predict</span>
+                                <svg class="w-3.5 h-3.5 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </button>
+                    {% endfor %}
+                </div>
+            </form>
+        </section>
+
+        <!-- Section 2: Global / NASDAQ Quick-Launch Terminal Cards -->
+        <section aria-labelledby="globalMarketsHeading" class="space-y-5 pt-2">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="ss-badge-neutral font-mono uppercase tracking-wider text-[11px]">
+                            Global Markets
+                        </span>
+                        <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Live Charts · Technicals · AI Analyst</span>
+                    </div>
+                    <h2 id="globalMarketsHeading" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                        Popular NASDAQ Tech &amp; Growth Leaders
+                    </h2>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Explore historical performance, technical indicators, news &amp; AI chat
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {% for stock in global_featured %}
+                <a href="{{ url_for('info', symbol=stock.symbol, company=stock.name) }}"
+                   class="ss-card group rounded-2xl p-4 hover:border-emerald-500 dark:hover:border-emerald-400 hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center shrink-0 font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">
+                            {{ stock.symbol[:4] }}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                    {{ stock.symbol }}
+                                </span>
+                                <span class="ss-badge-neutral font-mono text-[10px] px-1.5 py-0">
+                                    {{ stock.market }}
+                                </span>
+                            </div>
+                            <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate mt-0.5">
+                                {{ stock.name }}
+                            </p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {{ stock.sector }}
+                            </p>
+                        </div>
+                    </div>
+                    <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transform group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+
     </div>
 </div>
 {% endblock %}
@@ -101,7 +288,6 @@
 {% block scripts %}
 <script>
     function closeAuthPredict() {
-        // Redirect back to home page when user closes the sign-in prompt
         window.location.href = '{{ url_for("index") }}';
     }
 
@@ -110,6 +296,256 @@
             const overlay = document.getElementById('authOverlayPredict');
             if (overlay) overlay.classList.remove('hidden');
         }
+
+        const trainedSet = new Set([
+            {% for company in companies %}
+            {{ (company.symbol | upper) | tojson }}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ]);
+
+        const searchInput = document.getElementById('predictStockSearch');
+        const searchSubmit = document.getElementById('predictSearchSubmit');
+        const suggestionsEl = document.getElementById('predictSuggestions');
+        const countEl = document.getElementById('stockUniverseCount');
+        const filterBtns = document.querySelectorAll('.market-filter-btn');
+
+        let stockList = [];
+        let activeMarket = 'ALL';
+        let currentMatches = [];
+        let highlightedIndex = -1;
+
+        function navigateToStock(symbol, companyName) {
+            const sym = (symbol || '').trim();
+            if (!sym) return;
+            const params = new URLSearchParams();
+            params.set('symbol', sym);
+            if (companyName) params.set('company', companyName);
+            window.location.href = `{{ url_for('info') }}?${params.toString()}`;
+        }
+
+        // Fetch stock universe from backend CSV endpoint
+        fetch('/api/stock-list')
+            .then(r => r.json())
+            .then(data => {
+                if (data && Array.isArray(data.stocks)) {
+                    stockList = data.stocks;
+                    const nseCount = (data.counts && data.counts.NSE) || 0;
+                    const nasdaqCount = (data.counts && data.counts.NASDAQ) || 0;
+                    const total = stockList.length;
+                    if (countEl) {
+                        countEl.textContent = total > 0
+                            ? `${total.toLocaleString()} tickers (${nseCount.toLocaleString()} NSE · ${nasdaqCount.toLocaleString()} NASDAQ)`
+                            : '10+ featured tickers ready';
+                    }
+                }
+            })
+            .catch(() => {
+                if (countEl) countEl.textContent = 'Type any NSE (.NS) or NASDAQ symbol';
+            });
+
+        function updateFilterButtons() {
+            filterBtns.forEach(btn => {
+                const isSelected = btn.getAttribute('data-market') === activeMarket;
+                if (isSelected) {
+                    btn.className = 'market-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 text-white transition-colors';
+                } else {
+                    btn.className = 'market-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-200/70 dark:bg-emerald-500/10 text-slate-700 dark:text-slate-300 hover:bg-emerald-500/15 dark:hover:bg-emerald-500/20 transition-colors';
+                }
+            });
+        }
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeMarket = btn.getAttribute('data-market') || 'ALL';
+                updateFilterButtons();
+                if (searchInput && searchInput.value.trim()) {
+                    renderSuggestions(searchInput.value.trim());
+                }
+            });
+        });
+
+        function hideSuggestions() {
+            if (!suggestionsEl) return;
+            suggestionsEl.classList.add('hidden');
+            if (searchInput) searchInput.setAttribute('aria-expanded', 'false');
+            highlightedIndex = -1;
+        }
+
+        function highlightItem(idx) {
+            const items = suggestionsEl ? suggestionsEl.querySelectorAll('[data-suggestion-idx]') : [];
+            items.forEach((el, i) => {
+                if (i === idx) {
+                    el.classList.add('bg-emerald-500/10');
+                    el.scrollIntoView({ block: 'nearest' });
+                } else {
+                    el.classList.remove('bg-emerald-500/10');
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        function renderSuggestions(query) {
+            if (!suggestionsEl) return;
+            suggestionsEl.innerHTML = '';
+            highlightedIndex = -1;
+
+            if (!query) {
+                hideSuggestions();
+                return;
+            }
+
+            const ql = query.toLowerCase();
+            const filtered = stockList.filter(s => {
+                if (activeMarket !== 'ALL' && (s.market || '').toUpperCase() !== activeMarket) {
+                    return false;
+                }
+                const sym = (s.symbol || '').toLowerCase();
+                const shortSym = sym.split('.')[0];
+                const name = (s.name || '').toLowerCase();
+                return shortSym.startsWith(ql) || sym.includes(ql) || name.includes(ql);
+            });
+
+            filtered.sort((a, b) => {
+                const aSym = (a.symbol || '').toLowerCase();
+                const bSym = (b.symbol || '').toLowerCase();
+                const aShort = aSym.split('.')[0];
+                const bShort = bSym.split('.')[0];
+                const aExact = aShort === ql || aSym === ql ? 1 : 0;
+                const bExact = bShort === ql || bSym === ql ? 1 : 0;
+                if (aExact !== bExact) return bExact - aExact;
+                const aPrefix = aShort.startsWith(ql) ? 1 : 0;
+                const bPrefix = bShort.startsWith(ql) ? 1 : 0;
+                if (aPrefix !== bPrefix) return bPrefix - aPrefix;
+                const aTrained = trainedSet.has((a.symbol || '').toUpperCase()) ? 1 : 0;
+                const bTrained = trainedSet.has((b.symbol || '').toUpperCase()) ? 1 : 0;
+                return bTrained - aTrained;
+            });
+
+            currentMatches = filtered.slice(0, 10);
+
+            if (currentMatches.length === 0) {
+                const manualSym = query.toUpperCase();
+                const fallbackBtn = document.createElement('button');
+                fallbackBtn.type = 'button';
+                fallbackBtn.className = 'w-full px-4 py-3.5 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-emerald-500/10 flex items-center justify-between gap-3 transition-colors';
+                fallbackBtn.innerHTML = `
+                    <span class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono font-bold text-xs flex items-center justify-center">${escapeHtml(manualSym.slice(0, 3))}</span>
+                        <span>Look up ticker <strong class="font-mono text-emerald-700 dark:text-emerald-400">${escapeHtml(manualSym)}</strong> directly</span>
+                    </span>
+                    <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Open →</span>
+                `;
+                fallbackBtn.addEventListener('click', () => navigateToStock(manualSym, ''));
+                suggestionsEl.appendChild(fallbackBtn);
+                suggestionsEl.classList.remove('hidden');
+                if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+                return;
+            }
+
+            currentMatches.forEach((m, idx) => {
+                const shortSym = (m.symbol || '').split('.')[0];
+                const isTrained = trainedSet.has((m.symbol || '').toUpperCase());
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('data-suggestion-idx', String(idx));
+                btn.className = 'w-full px-4 py-3 text-left hover:bg-emerald-500/10 flex items-center justify-between gap-3 transition-colors focus:outline-none';
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 font-mono font-bold text-xs text-emerald-700 dark:text-emerald-300">
+                            ${escapeHtml(shortSym.slice(0, 4))}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                ${escapeHtml(m.name || shortSym)}
+                            </div>
+                            <div class="text-xs font-mono text-slate-500 dark:text-slate-400">
+                                ${escapeHtml(m.symbol || '')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${isTrained ? '<span class="ss-badge-gain font-mono text-[10px]">AI Forecast</span>' : ''}
+                        <span class="ss-badge-neutral font-mono text-[10px]">
+                            ${escapeHtml(m.market || 'EQUITY')}
+                        </span>
+                    </div>
+                `;
+                btn.addEventListener('click', () => navigateToStock(m.symbol, m.name));
+                suggestionsEl.appendChild(btn);
+            });
+
+            suggestionsEl.classList.remove('hidden');
+            if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                renderSuggestions(searchInput.value.trim());
+            });
+
+            searchInput.addEventListener('focus', () => {
+                if (searchInput.value.trim()) {
+                    renderSuggestions(searchInput.value.trim());
+                }
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                const isOpen = suggestionsEl && !suggestionsEl.classList.contains('hidden');
+                if (e.key === 'ArrowDown' && isOpen && currentMatches.length > 0) {
+                    e.preventDefault();
+                    highlightedIndex = (highlightedIndex + 1) % currentMatches.length;
+                    highlightItem(highlightedIndex);
+                } else if (e.key === 'ArrowUp' && isOpen && currentMatches.length > 0) {
+                    e.preventDefault();
+                    highlightedIndex = (highlightedIndex - 1 + currentMatches.length) % currentMatches.length;
+                    highlightItem(highlightedIndex);
+                } else if (e.key === 'Escape') {
+                    hideSuggestions();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (isOpen && highlightedIndex >= 0 && currentMatches[highlightedIndex]) {
+                        const sel = currentMatches[highlightedIndex];
+                        navigateToStock(sel.symbol, sel.name);
+                    } else if (currentMatches.length > 0) {
+                        navigateToStock(currentMatches[0].symbol, currentMatches[0].name);
+                    } else if (searchInput.value.trim()) {
+                        navigateToStock(searchInput.value.trim().toUpperCase(), '');
+                    }
+                }
+            });
+        }
+
+        if (searchSubmit) {
+            searchSubmit.addEventListener('click', () => {
+                if (!searchInput) return;
+                const q = searchInput.value.trim();
+                if (!q) {
+                    searchInput.focus();
+                    return;
+                }
+                if (highlightedIndex >= 0 && currentMatches[highlightedIndex]) {
+                    const sel = currentMatches[highlightedIndex];
+                    navigateToStock(sel.symbol, sel.name);
+                } else if (currentMatches.length > 0) {
+                    navigateToStock(currentMatches[0].symbol, currentMatches[0].name);
+                } else {
+                    navigateToStock(q.toUpperCase(), '');
+                }
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('predictSearchContainer');
+            if (container && !container.contains(e.target)) {
+                hideSuggestions();
+            }
+        });
     });
 </script>
 {% endblock %}

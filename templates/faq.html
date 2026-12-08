@@ -1,171 +1,314 @@
 {% extends 'base.html' %}
 
+{% block title %}FAQ - StockSense{% endblock %}
+
 {% block styles %}
 <style>
-    body {
-        background: radial-gradient(circle at top, #0f172a, #020617);
-        min-height: 100vh;
-        color: #d1fae5;
-        overflow-x: hidden;
-    }
-
-    .glass-effect {
-        background: rgba(2, 6, 23, 0.85);
-        backdrop-filter: blur(14px);
-        border-bottom: 1px solid rgba(34, 197, 94, 0.2);
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-    }
-
-    .glass-card {
-        background: rgba(2, 6, 23, 0.75);
-        backdrop-filter: blur(18px);
-        border: 1px solid rgba(34, 197, 94, 0.2);
-        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
-    }
-
-    .faq-item {
-        border: 1px solid rgba(34, 197, 94, 0.25);
-        border-radius: 12px;
-        transition: all 0.3s ease;
-    }
-
-    .faq-item:hover {
-        border-color: #22c55e;
-        box-shadow: 0 0 20px rgba(34, 197, 94, 0.15);
-    }
-
-    .faq-q {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-        font-weight: 600;
-        font-size: 1.05rem;
-        color: #bbf7d0;
-        cursor: pointer;
-    }
-
-    .faq-q span {
-        transition: transform 0.3s ease;
-    }
-
-    .faq-q.active span {
-        transform: rotate(180deg);
-    }
-
-    .faq-a {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.4s ease, opacity 0.3s ease;
+    .faq-panel {
+        display: grid;
+        grid-template-rows: 0fr;
         opacity: 0;
-        color: #a7f3d0;
-        line-height: 1.7;
+        transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
     }
-
-    .faq-a.active {
-        max-height: 600px;
+    .faq-panel.is-open {
+        grid-template-rows: 1fr;
         opacity: 1;
-        margin-top: 10px;
+    }
+    .faq-panel-inner {
+        overflow: hidden;
+    }
+    .faq-chevron {
+        transition: transform 0.25s ease;
+    }
+    .faq-trigger[aria-expanded="true"] .faq-chevron {
+        transform: rotate(180deg);
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="glass-effect py-16 text-center">
-    <h1 class="text-4xl sm:text-5xl font-bold tracking-wide text-green-400">
-        Frequently Asked Questions
-    </h1>
-    <p class="mt-4 text-green-200/80 max-w-xl mx-auto">
-        Clear answers to common questions about StockSense and its prediction system
-    </p>
-</div>
+{% set faq_items = [
+    {
+        "category": "Platform",
+        "q": "What is StockSense?",
+        "a": "StockSense is an AI-powered stock market prediction and analytics platform. It provides multi-horizon price forecasts using hybrid machine learning models, alongside real-time market movers, curated financial news, and an interactive AI stock chatbot."
+    },
+    {
+        "category": "Forecasting",
+        "q": "Why is stock market prediction difficult?",
+        "a": "Stock markets are highly dynamic, non-linear, and sensitive to external catalysts. Prices react rapidly to macroeconomic data, breaking news, global events, and investor sentiment — meaning quantitative models estimate probabilistic trends rather than guaranteed outcomes."
+    },
+    {
+        "category": "ML & Models",
+        "q": "Which models are used in StockSense?",
+        "a": "StockSense uses a hybrid machine learning architecture combining XGBoost and LSTM. XGBoost excels at learning structured, feature-engineered technical indicators, while Long Short-Term Memory (LSTM) recurrent networks capture sequential time-series dependencies."
+    },
+    {
+        "category": "ML & Models",
+        "q": "Why is a hybrid approach preferred?",
+        "a": "No single algorithm captures every market regime equally well. Combining gradient-boosted trees with deep sequential models balances short-term momentum signals against broader historical trends, improving robustness and forecast stability."
+    },
+    {
+        "category": "Forecasting",
+        "q": "What is multi-horizon forecasting?",
+        "a": "Multi-horizon forecasting projects price trajectories across multiple future time windows — from short-term daily outlooks to broader monthly and longer-range horizons — supporting both active swing traders and long-term investors."
+    },
+    {
+        "category": "Features",
+        "q": "How does real-time news help users?",
+        "a": "Equity prices often move immediately on earnings releases, policy announcements, and sector headlines. Integrated real-time Indian and global market news helps explain sudden price shifts and adds essential context around quantitative predictions."
+    },
+    {
+        "category": "Features",
+        "q": "What is the role of the chatbot?",
+        "a": "The StockSense AI Chatbot translates technical forecasts, stock metrics, and live market news into clear, natural-language explanations — making complex indicators approachable for beginners while speeding up research for experienced investors."
+    },
+    {
+        "category": "Security",
+        "q": "How is user data secured?",
+        "a": "User authentication and account storage are powered by Supabase with bcrypt password hashing, one-time email verification codes (OTP), encrypted transport, and strict session signing to protect account confidentiality and integrity."
+    },
+    {
+        "category": "Platform",
+        "q": "Who can use StockSense?",
+        "a": "StockSense is designed for every experience level. Newcomers benefit from guided AI explanations and intuitive visual cards, while advanced market participants can inspect historical charts, NSE/NASDAQ movers, and model-specific forecasts."
+    },
+    {
+        "category": "Roadmap",
+        "q": "What is the future scope of StockSense?",
+        "a": "Planned enhancements include deeper NLP news sentiment scoring, Explainable AI (XAI) feature-attribution views, broader global asset coverage, and risk-free paper trading simulations."
+    }
+] %}
 
-<div class="max-w-4xl mx-auto px-4 py-14">
-    <div class="glass-card rounded-2xl p-8 space-y-6">
+<div class="relative overflow-hidden">
+    <!-- Subtle Ambient Glow -->
+    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[42rem] h-[18rem] rounded-full bg-emerald-500/10 dark:bg-emerald-500/10 blur-3xl"></div>
 
-        {% for q,a in [
-        ("What is StockSense?",
-         "StockSense is an AI-powered stock market prediction platform.<br>
-          It provides multi-horizon forecasts using ML models.<br>
-          The system also includes real-time news and chatbot support."),
+    <!-- Header Section -->
+    <section class="relative pt-12 pb-10 sm:pt-16 sm:pb-12 border-b border-slate-200/80 dark:border-emerald-500/15">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold tracking-wide uppercase mb-4">
+                <span>Knowledge Base</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Frequently Asked Questions
+            </h1>
+            <p class="mt-3 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+                Clear answers to common questions about StockSense, our hybrid XGBoost &amp; LSTM forecasting engine, and platform security.
+            </p>
 
-        ("Why is stock market prediction difficult?",
-         "Stock markets are highly volatile and unpredictable.<br>
-          Prices are influenced by news, global events, and sentiment.<br>
-          Models estimate probabilities, not guaranteed outcomes."),
+            <!-- Search Input -->
+            <div class="mt-7 max-w-xl mx-auto">
+                <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 dark:text-slate-500">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </span>
+                    <input
+                        type="search"
+                        id="faq-search"
+                        aria-label="Search frequently asked questions"
+                        placeholder="Search questions (e.g., LSTM, XGBoost, security, chatbot)..."
+                        class="w-full pl-11 pr-10 py-3 rounded-2xl bg-white dark:bg-slate-900/85 border border-slate-300 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-600 dark:focus:border-emerald-400 transition-all"
+                    >
+                </div>
+            </div>
 
-        ("Which models are used in StockSense?",
-         "StockSense uses a hybrid machine learning approach.<br>
-          XGBoost handles feature-based patterns efficiently.<br>
-          LSTM captures long-term time-series dependencies."),
-
-        ("Why is a hybrid approach preferred?",
-         "Single models cannot capture all market behaviors.<br>
-          Hybrid models balance short-term signals and trends.<br>
-          This improves accuracy and prediction stability."),
-
-        ("What is multi-horizon forecasting?",
-         "It predicts prices across different time ranges.<br>
-          Examples include daily, monthly, and yearly forecasts.<br>
-          This supports both traders and long-term investors."),
-
-        ("How does real-time news help users?",
-         "Market prices react quickly to breaking news.<br>
-          Real-time updates explain sudden price changes.<br>
-          This improves interpretation of predictions."),
-
-        ("What is the role of the chatbot?",
-         "The chatbot explains predictions in simple language.<br>
-          It clarifies indicators and market trends.<br>
-          This improves usability for beginners."),
-
-        ("How is user data secured?",
-         "Authentication is handled using Supabase.<br>
-          Secure encryption and access control are applied.<br>
-          Data confidentiality and integrity are maintained."),
-
-        ("Who can use StockSense?",
-         "The platform is suitable for all experience levels.<br>
-          Beginners receive simplified insights.<br>
-          Advanced users can explore detailed analytics."),
-
-        ("What is the future scope of StockSense?",
-         "Future work includes sentiment analysis.<br>
-          Explainable AI and new data sources may be added.<br>
-          Trading simulations are also planned.")
-        ] %}
-
-        <div class="faq-item p-4">
-            <button class="faq-q">
-                {{ q }}
-                <span>▾</span>
-            </button>
-            <div class="faq-a">
-                {{ a | safe }}
+            <!-- Category Filter Pills -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="FAQ categories">
+                {% for cat in ['All', 'Platform', 'ML & Models', 'Forecasting', 'Features', 'Security', 'Roadmap'] %}
+                <button
+                    type="button"
+                    data-faq-cat="{{ cat }}"
+                    class="faq-cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all {% if loop.first %}bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 border-emerald-600 dark:border-emerald-500 shadow-sm{% else %}bg-white/90 dark:bg-slate-900/75 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-300{% endif %}"
+                >
+                    {{ cat }}
+                </button>
+                {% endfor %}
             </div>
         </div>
+    </section>
 
-        {% endfor %}
+    <!-- FAQ Accordion List -->
+    <section class="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div class="flex items-center justify-between mb-5">
+            <p id="faq-count" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Showing {{ faq_items|length }} questions
+            </p>
+            <button
+                type="button"
+                id="faq-toggle-all"
+                class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline focus:outline-none"
+            >
+                Expand all
+            </button>
+        </div>
 
-    </div>
+        <div id="faq-list" class="space-y-3.5">
+            {% for item in faq_items %}
+            <article
+                data-faq-item
+                data-category="{{ item.category }}"
+                class="faq-item rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/45 dark:hover:border-emerald-400/35 shadow-sm transition-all"
+            >
+                <button
+                    type="button"
+                    aria-expanded="{{ 'true' if loop.first else 'false' }}"
+                    aria-controls="faq-panel-{{ loop.index }}"
+                    class="faq-trigger faq-q w-full text-left px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 rounded-2xl"
+                >
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                        <span class="self-start sm:self-auto shrink-0 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                            {{ item.category }}
+                        </span>
+                        <span class="text-base font-bold text-slate-900 dark:text-white">
+                            {{ item.q }}
+                        </span>
+                    </div>
+                    <span class="faq-chevron shrink-0 w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-emerald-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </span>
+                </button>
+
+                <div id="faq-panel-{{ loop.index }}" class="faq-panel faq-a {% if loop.first %}is-open{% endif %}">
+                    <div class="faq-panel-inner">
+                        <div class="px-5 sm:px-6 pb-5 pt-0 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/80">
+                            <p class="pt-3.5">{{ item.a }}</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <!-- Empty Search State -->
+        <div id="faq-empty" class="hidden rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-10 text-center">
+            <p class="text-base font-bold text-slate-900 dark:text-white">No matching questions found</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try a different keyword or reset the category filter.</p>
+            <button
+                type="button"
+                id="faq-reset"
+                class="mt-4 inline-flex items-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-semibold transition"
+            >
+                Reset filters
+            </button>
+        </div>
+
+        <!-- Still have questions card -->
+        <div class="mt-10 rounded-2xl bg-emerald-50/70 dark:bg-slate-900/85 border border-emerald-200/80 dark:border-emerald-500/20 p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Still have a question about a stock or indicator?</h2>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Ask our AI Stock Assistant for live market context and instant explanations.</p>
+            </div>
+            <a href="{{ url_for('chatbot') }}" class="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-semibold text-sm shadow-sm transition-all">
+                <span>Ask AI Chatbot</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                </svg>
+            </a>
+        </div>
+    </section>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll(".faq-q").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const answer = btn.nextElementSibling;
-            const open = btn.classList.contains("active");
+document.addEventListener('DOMContentLoaded', function () {
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-faq-item]'));
+    var searchInput = document.getElementById('faq-search');
+    var catButtons = Array.prototype.slice.call(document.querySelectorAll('[data-faq-cat]'));
+    var countEl = document.getElementById('faq-count');
+    var emptyEl = document.getElementById('faq-empty');
+    var resetBtn = document.getElementById('faq-reset');
+    var toggleAllBtn = document.getElementById('faq-toggle-all');
+    var activeCategory = 'All';
+    var allExpanded = false;
 
-            document.querySelectorAll(".faq-q").forEach(b => b.classList.remove("active"));
-            document.querySelectorAll(".faq-a").forEach(a => a.classList.remove("active"));
+    function setItemOpen(item, open) {
+        var trigger = item.querySelector('.faq-trigger');
+        var panel = item.querySelector('.faq-panel');
+        if (!trigger || !panel) return;
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        panel.classList.toggle('is-open', open);
+    }
 
-            if (!open) {
-                btn.classList.add("active");
-                answer.classList.add("active");
-            }
+    items.forEach(function (item) {
+        var trigger = item.querySelector('.faq-trigger');
+        if (!trigger) return;
+        trigger.addEventListener('click', function () {
+            var isOpen = trigger.getAttribute('aria-expanded') === 'true';
+            setItemOpen(item, !isOpen);
         });
     });
+
+    function applyFilters() {
+        var query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        var visibleCount = 0;
+
+        items.forEach(function (item) {
+            var cat = item.getAttribute('data-category') || '';
+            var text = item.textContent.toLowerCase();
+            var matchesCat = activeCategory === 'All' || cat === activeCategory;
+            var matchesQuery = !query || text.indexOf(query) !== -1;
+            var show = matchesCat && matchesQuery;
+
+            item.classList.toggle('hidden', !show);
+            if (show) {
+                visibleCount += 1;
+                if (query) {
+                    setItemOpen(item, true);
+                }
+            }
+        });
+
+        if (countEl) {
+            countEl.textContent = 'Showing ' + visibleCount + (visibleCount === 1 ? ' question' : ' questions');
+        }
+        if (emptyEl) {
+            emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
+
+    catButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeCategory = btn.getAttribute('data-faq-cat') || 'All';
+            catButtons.forEach(function (b) {
+                var selected = b === btn;
+                b.className = selected
+                    ? 'faq-cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 border-emerald-600 dark:border-emerald-500 shadow-sm'
+                    : 'faq-cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all bg-white/90 dark:bg-slate-900/75 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-300';
+            });
+            applyFilters();
+        });
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+            if (searchInput) searchInput.value = '';
+            activeCategory = 'All';
+            if (catButtons[0]) catButtons[0].click();
+            else applyFilters();
+        });
+    }
+
+    if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', function () {
+            allExpanded = !allExpanded;
+            items.forEach(function (item) {
+                if (!item.classList.contains('hidden')) {
+                    setItemOpen(item, allExpanded);
+                }
+            });
+            toggleAllBtn.textContent = allExpanded ? 'Collapse all' : 'Expand all';
+        });
+    }
 });
 </script>
 {% endblock %}

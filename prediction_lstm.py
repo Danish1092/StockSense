@@ -4,6 +4,7 @@ import yfinance as yf
 from typing import Dict, Any
 import os
 import joblib
+import math
 import time
 import logging
 import requests
@@ -98,6 +99,8 @@ def predict_price_lstm(symbol: str, days: int = 7, period: str = '1y') -> Dict[s
     if not symbol:
         raise ValueError('No symbol provided')
 
+    days = max(1, min(int(days or 7), 7))
+
     features = [
         'Open', 'High', 'Low', 'Close', 'Adj Close', 'Volume',
         'Daily_Return', 'Log_Return', 'MA10', 'MA20', 'MA50',
@@ -114,6 +117,19 @@ def predict_price_lstm(symbol: str, days: int = 7, period: str = '1y') -> Dict[s
     last_date = pd.to_datetime(df.index[-1])
     last_close = float(df['Close'].iloc[-1])
 
+    # Compute stock's actual recent 20-day daily return volatility (sigma)
+    recent_returns = df['Close'].pct_change().dropna().tail(20)
+    sigma = float(recent_returns.std()) if len(recent_returns) >= 5 else 0.012
+    if not np.isfinite(sigma) or sigma <= 0:
+        sigma = 0.012
+
+    # Smooth volatility-scaled daily cap (~0.8% to 2.2%) & cumulative 7-day envelope (~4% to 7.5%)
+    max_step = min(max(1.8 * sigma, 0.008), 0.022)
+    scale = max(2.0 * max_step, 0.025)
+    max_cum = min(max(4.0 * sigma, 0.04), 0.075)
+    min_price_bound = last_close * (1.0 - max_cum)
+    max_price_bound = last_close * (1.0 + max_cum)
+
     # Load models and scalers
     model_path = os.path.join('model', 'lstm_model.pkl')
     scaler_x_path = os.path.join('model', 'scaler_X.pkl')
@@ -126,25 +142,51 @@ def predict_price_lstm(symbol: str, days: int = 7, period: str = '1y') -> Dict[s
     scaler_X = joblib.load(scaler_x_path)
     scaler_y = joblib.load(scaler_y_path)
 
-    # Recursive prediction loop
+    # Anchor to the model's own baseline on the previous window to eliminate Day-1 level-offset jumps
+    if len(df) > time_step:
+        prev_seq = df[features].iloc[-(time_step + 1):-1]
+        prev_scaled = scaler_X.transform(prev_seq).reshape(1, time_step, len(features))
+        prev_raw = model.predict(prev_scaled, verbose=0)
+        prev_model_price = float(scaler_y.inverse_transform(prev_raw.reshape(-1, 1))[0][0])
+        if not np.isfinite(prev_model_price) or prev_model_price <= 0:
+            prev_model_price = last_close
+    else:
+        prev_model_price = last_close
+
+    # Recursive prediction loop anchored smoothly to last_close
     predictions_list = []
     current_df = df.copy()
+    current_price = last_close
 
     for i in range(1, days + 1):
         # Prepare input features from the last `time_step` days
         last_sequence_df = current_df[features].iloc[-time_step:]
-        
+
         # Scale the 2D data (60, 20)
         scaled_sequence = scaler_X.transform(last_sequence_df)
-        
+
         # Reshape for LSTM model
         X = scaled_sequence.reshape(1, time_step, len(features))
 
-        # Predict one step ahead
-        raw_pred = model.predict(X)
-        
-        # Inverse transform the prediction to get the actual price
-        predicted_price = scaler_y.inverse_transform(raw_pred.reshape(-1, 1))[0][0]
+        # Predict one step ahead in model space
+        raw_pred = model.predict(X, verbose=0)
+        raw_model_price = float(scaler_y.inverse_transform(raw_pred.reshape(-1, 1))[0][0])
+
+        # Derive directional return from model's step delta + gentle level cue
+        step_ret = (raw_model_price - prev_model_price) / max(abs(prev_model_price), 1e-6)
+        level_ret = (raw_model_price - current_price) / max(abs(current_price), 1e-6)
+        raw_return = 0.85 * step_ret + 0.15 * level_ret
+        if not np.isfinite(raw_return):
+            raw_return = 0.0
+
+        # Smooth tanh-bounded daily step with gentle progressive damping over days 1..7
+        damping = 0.94 ** (i - 1)
+        bounded_ret = max_step * damping * math.tanh(raw_return / scale)
+        predicted_price = current_price * (1.0 + bounded_ret)
+        predicted_price = min(max(predicted_price, min_price_bound), max_price_bound)
+
+        prev_model_price = raw_model_price if (np.isfinite(raw_model_price) and raw_model_price > 0) else prev_model_price
+        current_price = predicted_price
 
         # Store the prediction
         next_pred_date = last_date + pd.Timedelta(days=i)
@@ -153,13 +195,12 @@ def predict_price_lstm(symbol: str, days: int = 7, period: str = '1y') -> Dict[s
         # Append the prediction to the dataframe to be used in the next iteration
         new_row = last_sequence_df.iloc[-1:].copy()
         new_row.index = [next_pred_date]
-        # Use predicted price for all price-based columns
         for col in ['Open', 'High', 'Low', 'Close', 'Adj Close']:
             new_row[col] = predicted_price
-        
-        # Append the new row and re-calculate features for the next step
+        new_row['Daily_Return'] = bounded_ret
+        new_row['Log_Return'] = math.log1p(bounded_ret)
+
         current_df = pd.concat([current_df, new_row])
-        # A simple forward-fill for indicators. A full recalculation is too complex here.
         current_df.ffill(inplace=True)
 
     return {

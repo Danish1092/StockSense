@@ -1,584 +1,1705 @@
 {% extends "base.html" %}
-{% block title %}Company Info - StockSense{% endblock %}
+{% block title %}{{ clean_company_name }} ({{ (symbol or company_name) | upper }}) - StockSense Terminal{% endblock %}
+
+{% block styles %}
+<style>
+    .ss-tab-active {
+        background: var(--ss-accent);
+        color: #ffffff;
+        border-color: transparent;
+        box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.35);
+    }
+    .ss-tab-inactive {
+        background: transparent;
+        color: var(--ss-text-secondary);
+        border-color: transparent;
+    }
+    .ss-tab-inactive:hover {
+        background: var(--ss-surface-hover);
+        color: var(--ss-text);
+    }
+    .ss-period-active {
+        background: var(--ss-accent) !important;
+        color: #ffffff !important;
+        border-color: var(--ss-accent) !important;
+    }
+    .ss-overlay-active {
+        background: var(--ss-accent-soft);
+        color: var(--ss-accent-bright);
+        border-color: var(--ss-accent);
+    }
+    .ss-mono-nums {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="min-h-screen bg-black py-8 px-2">
-    <h1 class="text-4xl font-extrabold text-green-400 mb-8 text-center tracking-wide drop-shadow-lg">{{ clean_company_name }}</h1>
-    <div class="flex flex-col md:flex-row gap-8 w-full max-w-[1600px] mx-auto" x-data="{ tab: '' }">
-        <!-- Chart Section -->
-        <div :class="tab ? 'flex-1' : 'w-full'" class="transition-all duration-500 flex flex-col items-center">
-            <div :class="tab ? 'max-w-2xl' : 'max-w-5xl'" class="bg-black/70 backdrop-blur-md rounded-2xl p-8 w-full h-96 flex flex-col items-center justify-center shadow-2xl border-2 border-green-700/40 transition-all duration-500 relative">
-                <div class="w-full flex justify-center mb-2">
-                    <div id="periodButtons" class="flex gap-2">
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="5d">5D</button>
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="1mo">1M</button>
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="6mo">6M</button>
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="ytd">YTD</button>
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="1y">1Y</button>
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="5y">5Y</button>
-                        <button class="period-btn px-3 py-1 rounded text-green-200 border border-green-700 bg-black hover:bg-green-900 transition text-sm font-semibold" data-period="max">Max</button>
+{% set display_symbol = (symbol or company_name or '') | upper %}
+{% set short_ticker = display_symbol.split('.')[0] %}
+{% set is_indian = display_symbol.endswith('.NS') or display_symbol.endswith('.BO') %}
+{% set exchange_label = 'NSE · INR' if is_indian else 'NASDAQ / US · USD' %}
+{% set logo_map = {
+    'TCS': 'images/logos/tcs.png',
+    'RELIANCE': 'images/logos/reliance.png',
+    'INFY': 'images/logos/infosys.png',
+    'HDFCBANK': 'images/logos/hdfc.png',
+    'ICICIBANK': 'images/logos/icici.png',
+    'SBIN': 'images/logos/sbi.png',
+    'ITC': 'images/logos/itc.png',
+    'LT': 'images/logos/landt.png',
+    'AXISBANK': 'images/logos/axis.png',
+    'BHARTIARTL': 'images/logos/bharti.png'
+} %}
+{% set logo_file = logo_map.get(short_ticker) %}
+
+<div class="relative z-10 min-h-screen py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-[1480px] mx-auto space-y-6">
+
+        <!-- Top Utility Bar: Breadcrumb + Inline Ticker Switcher -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs sm:text-sm">
+                <a href="{{ url_for('predict') }}"
+                   class="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>All Tickers</span>
+                </a>
+                <span class="text-slate-400 dark:text-slate-600">/</span>
+                <span class="ss-mono-nums font-semibold text-slate-900 dark:text-slate-100">{{ display_symbol }}</span>
+            </div>
+
+            <form method="get" action="{{ url_for('info') }}" class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-64">
+                    <input
+                        id="quickTickerInput"
+                        name="symbol"
+                        type="text"
+                        placeholder="Switch ticker (e.g. RELIANCE.NS, AAPL)"
+                        aria-label="Switch stock ticker"
+                        class="ss-input py-2 pl-3.5 pr-9 text-xs rounded-xl"
+                    />
+                    <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-slate-400">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                        </svg>
+                    </span>
+                </div>
+                <button type="submit" class="ss-btn-secondary py-2 px-3.5 text-xs rounded-xl shrink-0">
+                    Go
+                </button>
+            </form>
+        </div>
+
+        <!-- Company Header Terminal Card -->
+        <section class="ss-glass rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <!-- Identity: Logo + Name + Badges -->
+                <div class="flex items-center gap-4 min-w-0">
+                    {% if logo_file %}
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                        <img
+                            src="{{ url_for('static', filename=logo_file) }}"
+                            alt="{{ clean_company_name }} logo"
+                            onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/default-stock.webp') }}';"
+                            class="w-full h-full object-contain"
+                        >
+                    </div>
+                    {% else %}
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center shrink-0 ss-mono-nums font-extrabold text-base sm:text-lg text-emerald-700 dark:text-emerald-300">
+                        {{ short_ticker[:4] }}
+                    </div>
+                    {% endif %}
+
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="ss-badge-neutral ss-mono-nums font-bold text-xs">
+                                {{ display_symbol }}
+                            </span>
+                            <span class="ss-badge-neutral ss-mono-nums text-[11px]">
+                                {{ exchange_label }}
+                            </span>
+                            {% if can_predict %}
+                            <span class="ss-badge-gain ss-mono-nums text-[11px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                AI Forecast Ready
+                            </span>
+                            {% else %}
+                            <span class="ss-badge-neutral text-[11px]">
+                                Live Technicals &amp; AI Analyst
+                            </span>
+                            {% endif %}
+                        </div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                            {{ clean_company_name }}
+                        </h1>
                     </div>
                 </div>
-                <div id="chartLoading" class="absolute inset-0 flex items-center justify-center z-10">
-                    <svg class="animate-spin h-12 w-12 text-green-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-                    </svg>
-                </div>
-                <canvas id="stockChart" class="w-full h-full"></canvas>
-                <div id="chartError" class="hidden absolute inset-0 flex items-center justify-center z-20">
-                    <span class="text-red-400 text-xl font-semibold">No data available for this stock.</span>
+
+                <!-- Live / Latest Close Price & Change Pills -->
+                <div class="flex flex-wrap sm:flex-nowrap items-baseline lg:items-end lg:flex-col justify-between gap-2 lg:text-right border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-200/70 dark:border-emerald-500/15">
+                    <div class="flex items-baseline gap-3 lg:justify-end">
+                        <span id="headerCurrentPrice" class="ss-mono-nums text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                            --
+                        </span>
+                        <span id="headerPriceChange" class="ss-badge-neutral ss-mono-nums text-xs sm:text-sm">
+                            Loading...
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400 lg:justify-end">
+                        <span id="headerPeriodReturn" class="ss-mono-nums font-medium"></span>
+                        <span id="headerLastUpdated" class="ss-mono-nums">Fetching latest close...</span>
+                    </div>
                 </div>
             </div>
-                <div class="flex flex-row gap-8 mt-8 w-full justify-center">
-                {% if can_predict %}
-                <button id="predictBtn" @click="tab = 'predict'" class="w-56 px-6 py-3 border-2 border-green-500 bg-black italic font-semibold text-lg rounded-lg text-green-400 hover:bg-green-900 hover:text-green-200 transition focus:outline-none shadow">predict</button>
-                {% endif %}
-                <button id="newsBtn" @click="tab = 'news'" class="w-56 px-6 py-3 border-2 border-green-500 bg-black italic font-semibold text-lg rounded-lg text-green-400 hover:bg-green-900 hover:text-green-200 transition focus:outline-none shadow">news</button>
-                <button id="chatbotBtn" @click="tab = 'chatbot'" class="w-56 px-6 py-3 border-2 border-green-500 bg-black italic font-semibold text-lg rounded-lg text-green-400 hover:bg-green-900 hover:text-green-200 transition focus:outline-none shadow">chatbot</button>
+        </section>
+
+        <!-- Structured KPI Metric Cards Grid -->
+        <section aria-label="Key stock metrics" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            <div class="ss-card rounded-2xl p-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span id="metricHighLabel">1Y</span> High
+                </div>
+                <div id="metricPeriodHigh" class="ss-mono-nums text-lg font-bold text-slate-900 dark:text-white mt-1">--</div>
+                <div id="metricPeriodHighDate" class="ss-mono-nums text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">--</div>
             </div>
-        </div>
-        <!-- Dynamic Section -->
-        <template x-if="tab">
-            <div class="flex-1 min-w-[320px] max-w-lg transition-all duration-500 flex items-center">
-                <div class="w-full relative">
-                    <button @click="tab = ''" class="absolute top-4 right-4 px-3 py-1 bg-green-900 text-green-200 border border-green-600 rounded hover:bg-green-700 transition text-sm font-semibold">Hide ✕</button>
-                    <template x-if="tab === 'predict'">
-                        <div class="bg-black rounded-2xl p-8 shadow-2xl border border-green-700 w-full">
-                            <h2 class="text-2xl font-bold mb-2 text-green-400">Predict Price</h2>
-                            <p class="text-green-200 mb-4">Prediction results for <strong>{{ clean_company_name }}</strong></p>
-                            <div id="predictPanel">
-                                <div id="predictLoading" class="hidden w-full flex items-center justify-center mb-4">
-                                    <svg class="animate-spin h-10 w-10 text-green-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-                                    </svg>
-                                </div>
-                                <div id="predictResults" class="hidden">
-                                    <div class="text-green-200 mb-2">Last close: <span id="lastClose" class="font-semibold"></span> (as of <span id="lastDate"></span>)</div>
-                                    <div class="text-green-200 mb-2">Predicted:</div>
-                                    <ul id="predList" class="list-disc list-inside text-green-200"></ul>
-                                </div>
-                                <div id="predictError" class="hidden text-red-400 font-semibold">Prediction failed. Try again later.</div>
-                            </div>
+
+            <div class="ss-card rounded-2xl p-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span id="metricLowLabel">1Y</span> Low
+                </div>
+                <div id="metricPeriodLow" class="ss-mono-nums text-lg font-bold text-slate-900 dark:text-white mt-1">--</div>
+                <div id="metricPeriodLowDate" class="ss-mono-nums text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">--</div>
+            </div>
+
+            <div class="ss-card rounded-2xl p-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Period Return
+                </div>
+                <div id="metricPeriodReturn" class="ss-mono-nums text-lg font-bold text-slate-900 dark:text-white mt-1">--</div>
+                <div id="metricPeriodDelta" class="ss-mono-nums text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">--</div>
+            </div>
+
+            <div class="ss-card rounded-2xl p-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    20-Day SMA
+                </div>
+                <div id="metricSMA20" class="ss-mono-nums text-lg font-bold text-slate-900 dark:text-white mt-1">--</div>
+                <div id="metricSMA20Signal" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">--</div>
+            </div>
+
+            <div class="ss-card rounded-2xl p-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    RSI (14)
+                </div>
+                <div id="metricRSI14" class="ss-mono-nums text-lg font-bold text-slate-900 dark:text-white mt-1">--</div>
+                <div id="metricRSI14Signal" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">--</div>
+            </div>
+
+            <div class="ss-card rounded-2xl p-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Volatility (Ann.)
+                </div>
+                <div id="metricVolatility" class="ss-mono-nums text-lg font-bold text-slate-900 dark:text-white mt-1">--</div>
+                <div id="metricVolatilitySignal" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">--</div>
+            </div>
+        </section>
+
+        <!-- Main Terminal Workspace: Chart + Technicals (Left 8) | Intelligence Dock (Right 4) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN: Chart + Technical Indicators -->
+            <div class="xl:col-span-8 min-w-0 space-y-6">
+
+                <!-- Interactive Price & Prediction Chart Panel -->
+                <section class="ss-card rounded-2xl p-5 sm:p-6">
+                    <!-- Chart Toolbar -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200/70 dark:border-emerald-500/15">
+                        <!-- Timeframe Selector -->
+                        <div id="periodButtons" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chart timeframe">
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="5d">5D</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="1mo">1M</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="3mo">3M</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="6mo">6M</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="ytd">YTD</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="1y">1Y</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="5y">5Y</button>
+                            <button type="button" class="period-btn ss-mono-nums px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors" data-period="max">Max</button>
                         </div>
-                    </template>
-                    <template x-if="tab === 'news'">
-                        <div class="bg-black rounded-2xl p-8 shadow-2xl border border-green-700 w-full">
-                            <h2 class="text-2xl font-bold mb-2 text-green-400">Market News</h2>
-                            <p class="text-green-200 mb-4">Latest news for <strong>{{ clean_company_name }}</strong> will appear here.</p>
-                            <div id="newsLoading" class="hidden w-full flex items-center justify-center mb-4">
-                                <svg class="animate-spin h-8 w-8 text-green-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+
+                        <!-- Technical Overlay Toggles -->
+                        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Technical overlays">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">Overlays:</span>
+                            <button type="button" id="toggleSMA20" data-overlay="sma20"
+                                    class="overlay-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-600 dark:text-slate-300 hover:border-sky-500 transition-colors">
+                                SMA 20
+                            </button>
+                            <button type="button" id="toggleSMA50" data-overlay="sma50"
+                                    class="overlay-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-600 dark:text-slate-300 hover:border-violet-500 transition-colors">
+                                SMA 50
+                            </button>
+                            <button type="button" id="toggleBB" data-overlay="bb"
+                                    class="overlay-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-emerald-500/20 text-slate-600 dark:text-slate-300 hover:border-teal-500 transition-colors">
+                                Bollinger
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Wrapper -->
+                    <div class="relative w-full h-[340px] sm:h-[420px]">
+                        <div id="chartLoading" class="absolute inset-0 flex flex-col items-center justify-center gap-3 z-10 rounded-xl" style="background: var(--ss-surface);">
+                            <svg class="animate-spin h-9 w-9 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                            </svg>
+                            <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Fetching market series for {{ display_symbol }}...</span>
+                        </div>
+
+                        <canvas id="stockChart" class="w-full h-full"></canvas>
+
+                        <div id="chartError" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-4 z-20 rounded-xl" style="background: var(--ss-surface);">
+                            <div class="w-11 h-11 rounded-full bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-600 dark:text-rose-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                                 </svg>
                             </div>
-                            <ul id="newsList" class="list-disc pl-6 space-y-3 text-green-300">
-                                <!-- populated by JS -->
-                            </ul>
+                            <p id="chartErrorMessage" class="text-sm font-semibold text-rose-600 dark:text-rose-400 max-w-md">
+                                No historical data available for this stock.
+                            </p>
+                            <button type="button" id="retryChartBtn" class="ss-btn-secondary text-xs px-4 py-2 rounded-xl">
+                                Retry Fetch
+                            </button>
                         </div>
-                    </template>
-                    <template x-if="tab === 'chatbot'">
-                        <div class="bg-black/80 rounded-2xl shadow-2xl border border-green-800/40 w-full flex flex-col h-[70vh] md:h-[70vh] overflow-hidden min-h-0">
-                            <!-- ChatGPT-style Header -->
-                            <div class="bg-gradient-to-r from-black via-gray-900 to-black border-b border-green-800/30 px-6 py-4">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center">
-                                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <h3 class="text-lg font-bold text-green-200">{{ clean_company_name }} Analyst</h3>
-                                            <p class="text-xs text-green-200/70">Powered by OpenAI</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    </div>
 
-                            <!-- Chat Messages Area (ChatGPT-like) -->
-                            <div id="chatWindow" class="flex-1 overflow-y-auto bg-transparent px-6 py-4 space-y-4 min-h-0">
-                                <!-- Welcome message -->
-                                <div class="flex justify-center mb-6">
-                                    <div class="text-center text-green-200/80 text-sm">
-                                        <p class="font-semibold text-green-200 mb-2">Ask me anything about {{ clean_company_name }}</p>
-                                        <p class="text-xs text-green-200/60">Financial insights • Market analysis • Company info</p>
-                                    </div>
-                                </div>
-                                <!-- messages will be appended here -->
-                            </div>
+                    <!-- Dynamic Chart Legend Strip -->
+                    <div id="chartLegendStrip" class="mt-4 pt-3 border-t border-slate-200/70 dark:border-emerald-500/15 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+                        <span class="inline-flex items-center gap-2 font-medium">
+                            <span class="w-3 h-0.5 rounded bg-emerald-500 inline-block"></span>
+                            <span>Close Price</span>
+                        </span>
+                        <span id="legendSMA20" class="hidden inline-flex items-center gap-2 font-medium">
+                            <span class="w-3 h-0.5 rounded bg-sky-500 inline-block"></span>
+                            <span>SMA 20</span>
+                        </span>
+                        <span id="legendSMA50" class="hidden inline-flex items-center gap-2 font-medium">
+                            <span class="w-3 h-0.5 rounded bg-violet-500 inline-block"></span>
+                            <span>SMA 50</span>
+                        </span>
+                        <span id="legendBB" class="hidden inline-flex items-center gap-2 font-medium">
+                            <span class="w-3 h-0.5 border-t border-dashed border-teal-500 inline-block"></span>
+                            <span>Bollinger (20, 2)</span>
+                        </span>
+                        <span id="legendXGB" class="hidden inline-flex items-center gap-2 font-medium text-amber-600 dark:text-amber-400">
+                            <span class="w-3.5 h-0.5 border-t-2 border-dashed border-amber-500 inline-block"></span>
+                            <span>XGBoost Forecast</span>
+                        </span>
+                        <span id="legendLSTM" class="hidden inline-flex items-center gap-2 font-medium text-cyan-600 dark:text-cyan-400">
+                            <span class="w-3.5 h-0.5 border-t-2 border-dashed border-cyan-500 inline-block"></span>
+                            <span>LSTM Forecast</span>
+                        </span>
+                    </div>
+                </section>
 
-                            <!-- Input Area (ChatGPT-style) -->
-                            <div class="bg-transparent border-t border-green-800/30 px-6 py-4">
-                                <div class="flex gap-3 items-end">
-                                    <div class="flex-1 relative">
-                                        <input id="chatInput" type="text" placeholder="Message about {{ clean_company_name }}..." 
-                                            class="w-full px-4 py-3 bg-transparent border border-green-700/40 rounded-xl text-green-100 placeholder-green-300 focus:border-green-500 focus:ring-1 focus:ring-green-500 focus:outline-none transition-all duration-200 resize-none" 
-                                            rows="1" />
-                                    </div>
-                                    <button id="sendChatBtn" class="p-3 bg-green-600 hover:bg-green-700 rounded-xl text-white transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-md flex items-center justify-center">
-                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M16.6915026,12.4744748 L3.50612381,13.2599618 C3.19218622,13.2599618 3.03521743,13.4170592 3.03521743,13.5741566 L1.15159189,20.0151496 C0.8376543,20.8006365 0.99,21.89 1.77946707,22.52 C2.41,22.99 3.50612381,23.1 4.13399899,22.8429026 L21.714504,14.0454487 C22.6563168,13.5741566 23.1272231,12.6315722 22.9702544,11.6889879 L4.13399899,1.16151495 C3.34915502,0.9 2.40734225,0.9 1.77946707,1.4429026 C0.994623095,2.0761224 0.837654326,3.16346049 1.15159189,3.94894737 L3.03521743,10.3899404 C3.03521743,10.5470277 3.19218622,10.7041251 3.50612381,10.7041251 L16.6915026,11.4896119 C16.6915026,11.4896119 17.1624089,11.4896119 17.1624089,12.0327095 C17.1624089,12.4744748 16.6915026,12.4744748 16.6915026,12.4744748 Z"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                                <div id="chatStatus" class="text-xs text-green-200/70 font-medium mt-2 h-5 flex items-center">
-                                    <!-- Status messages appear here -->
-                                </div>
+                <!-- Technical Analysis Matrix -->
+                <section class="ss-card rounded-2xl p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Technical Indicators</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Computed live from historical daily closes</p>
+                        </div>
+                        <span id="techOverallSignal" class="ss-badge-neutral text-xs">Calculating...</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- RSI Gauge Card -->
+                        <div class="rounded-xl p-4 border border-slate-200/70 dark:border-emerald-500/15" style="background: var(--ss-bg-alt);">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">RSI (14)</span>
+                                <span id="techRSIBadge" class="ss-badge-neutral text-[10px]">--</span>
+                            </div>
+                            <div id="techRSIValue" class="ss-mono-nums text-xl font-bold text-slate-900 dark:text-white mb-2">--</div>
+                            <div class="w-full h-1.5 rounded-full bg-slate-300/60 dark:bg-slate-700/80 overflow-hidden">
+                                <div id="techRSIBar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 50%;"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] ss-mono-nums text-slate-500 dark:text-slate-400 mt-1">
+                                <span>30 Oversold</span>
+                                <span>70 Overbought</span>
                             </div>
                         </div>
-                        <style>
-                            #chatWindow::-webkit-scrollbar {
-                                width: 8px;
-                            }
-                            #chatWindow::-webkit-scrollbar-track {
-                                background: transparent;
-                            }
-                            #chatWindow::-webkit-scrollbar-thumb {
-                                background: rgb(209, 213, 219);
-                                border-radius: 4px;
-                            }
-                            #chatWindow::-webkit-scrollbar-thumb:hover {
-                                background: rgb(156, 163, 175);
-                            }
-                            .dark #chatWindow::-webkit-scrollbar-thumb {
-                                background: rgb(51, 65, 85);
-                            }
-                            .dark #chatWindow::-webkit-scrollbar-thumb:hover {
-                                background: rgb(71, 85, 105);
-                            }
-                        </style>
-                    </template>
-                        <style>
-                            /* Custom scrollbar for chat window - WebKit browsers */
-                            #chatWindow::-webkit-scrollbar { width: 10px; }
-                            #chatWindow::-webkit-scrollbar-track {
-                                background: transparent;
-                                border-radius: 8px;
-                            }
-                            #chatWindow::-webkit-scrollbar-thumb {
-                                border-radius: 8px;
-                                background: linear-gradient(180deg, rgba(34,211,163,0.22), rgba(16,185,129,0.6));
-                                box-shadow: inset 0 0 0 1px rgba(0,0,0,0.18);
-                                border: 2px solid rgba(17,24,39,0.0);
-                            }
-                            #chatWindow::-webkit-scrollbar-thumb:hover {
-                                background: linear-gradient(180deg, rgba(34,211,163,0.32), rgba(16,185,129,0.8));
-                            }
 
-                            /* Dark-mode tweaks when .dark is applied to body */
-                            .dark #chatWindow::-webkit-scrollbar-thumb {
-                                background: linear-gradient(180deg, rgba(6,95,70,0.18), rgba(16,185,129,0.4));
-                                box-shadow: inset 0 0 0 1px rgba(0,0,0,0.35);
-                            }
-                            .dark #chatWindow::-webkit-scrollbar-thumb:hover {
-                                background: linear-gradient(180deg, rgba(6,95,70,0.28), rgba(16,185,129,0.6));
-                            }
+                        <!-- MACD Card -->
+                        <div class="rounded-xl p-4 border border-slate-200/70 dark:border-emerald-500/15" style="background: var(--ss-bg-alt);">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">MACD (12,26,9)</span>
+                                <span id="techMACDBadge" class="ss-badge-neutral text-[10px]">--</span>
+                            </div>
+                            <div id="techMACDValue" class="ss-mono-nums text-xl font-bold text-slate-900 dark:text-white mb-1">--</div>
+                            <div class="text-[11px] ss-mono-nums text-slate-500 dark:text-slate-400 space-y-0.5">
+                                <div class="flex justify-between"><span>Signal:</span><span id="techMACDSignal">--</span></div>
+                                <div class="flex justify-between"><span>Hist:</span><span id="techMACDHist">--</span></div>
+                            </div>
+                        </div>
 
-                            /* Firefox scrollbar styling */
-                            #chatWindow { scrollbar-width: thin; scrollbar-color: rgba(34,211,163,0.6) transparent; }
-                        </style>
-                    </template>
-                </div>
+                        <!-- Moving Averages Card -->
+                        <div class="rounded-xl p-4 border border-slate-200/70 dark:border-emerald-500/15" style="background: var(--ss-bg-alt);">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Moving Avgs</span>
+                                <span id="techMABadge" class="ss-badge-neutral text-[10px]">--</span>
+                            </div>
+                            <div class="text-[11px] ss-mono-nums text-slate-600 dark:text-slate-300 space-y-1.5 mt-2">
+                                <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">EMA 10</span><span id="techEMA10" class="font-semibold">--</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">SMA 20</span><span id="techSMA20" class="font-semibold">--</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">SMA 50</span><span id="techSMA50" class="font-semibold">--</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Bollinger Bands Card -->
+                        <div class="rounded-xl p-4 border border-slate-200/70 dark:border-emerald-500/15" style="background: var(--ss-bg-alt);">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Bollinger (20,2)</span>
+                                <span id="techBBBadge" class="ss-badge-neutral text-[10px]">--</span>
+                            </div>
+                            <div class="text-[11px] ss-mono-nums text-slate-600 dark:text-slate-300 space-y-1.5 mt-2">
+                                <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Upper</span><span id="techBBUpper" class="font-semibold">--</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Middle</span><span id="techBBMid" class="font-semibold">--</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Lower</span><span id="techBBLower" class="font-semibold">--</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </template>
+
+            <!-- RIGHT COLUMN: Tabbed Intelligence Dock (AI Predictions | News | AI Analyst Chat) -->
+            <aside class="xl:col-span-4 min-w-0 w-full ss-card rounded-2xl overflow-hidden flex flex-col">
+                <!-- Dock Tabs Header -->
+                <div class="p-2 border-b border-slate-200/70 dark:border-emerald-500/15 grid grid-cols-3 gap-1.5" style="background: var(--ss-bg-alt);" role="tablist">
+                    <button
+                        type="button"
+                        id="predictBtn"
+                        role="tab"
+                        data-dock-tab="predict"
+                        class="dock-tab-btn min-w-0 px-2 py-2.5 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                        <span class="truncate">AI Predict</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="newsBtn"
+                        role="tab"
+                        data-dock-tab="news"
+                        class="dock-tab-btn min-w-0 px-2 py-2.5 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"/>
+                        </svg>
+                        <span class="truncate">News</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="chatbotBtn"
+                        role="tab"
+                        data-dock-tab="chatbot"
+                        class="dock-tab-btn min-w-0 px-2 py-2.5 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                        <span class="truncate">Analyst</span>
+                    </button>
+                </div>
+
+                <!-- PANEL 1: AI PRICE FORECASTS -->
+                <div id="panel-predict" class="dock-panel min-w-0 p-4 sm:p-5 space-y-5">
+                    {% if can_predict %}
+                    <div class="space-y-4 min-w-0">
+                        <div class="flex flex-wrap items-start justify-between gap-2 min-w-0">
+                            <div class="min-w-0 flex-1">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white leading-tight">AI Price Forecast</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Next 7 Trading Days · 60-day recursive ML model</p>
+                            </div>
+                            <span class="ss-badge-gain ss-mono-nums text-[10px] shrink-0">7D LIVE ML</span>
+                        </div>
+
+                        <!-- Model Selector -->
+                        <div class="min-w-0">
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                                Model Engine
+                            </label>
+                            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-slate-200/70 dark:border-emerald-500/15 w-full" style="background: var(--ss-bg-alt);">
+                                <button type="button" data-model-choice="0" class="model-choice-btn min-w-0 px-1.5 py-1.5 rounded-lg text-xs font-semibold truncate transition-all">
+                                    XGBoost
+                                </button>
+                                <button type="button" data-model-choice="1" class="model-choice-btn min-w-0 px-1.5 py-1.5 rounded-lg text-xs font-semibold truncate transition-all">
+                                    LSTM
+                                </button>
+                                <button type="button" data-model-choice="both" class="model-choice-btn min-w-0 px-1.5 py-1.5 rounded-lg text-xs font-semibold truncate transition-all">
+                                    Compare
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 min-w-0 w-full">
+                            <button type="button" id="runPredictActionBtn" class="ss-btn-primary flex-1 min-w-0 px-3 py-2.5 text-xs rounded-xl">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                <span class="truncate">Generate 7D Forecast</span>
+                            </button>
+                            <button type="button" id="clearPredictOverlayBtn" class="hidden ss-btn-secondary shrink-0 px-3 py-2.5 text-xs rounded-xl" title="Clear forecast from chart">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Forecast Output Area -->
+                    <div id="predictPanel" class="space-y-4">
+                        <div id="predictLoading" class="hidden py-8 flex flex-col items-center justify-center gap-2.5 text-center">
+                            <svg class="animate-spin h-8 w-8 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                            </svg>
+                            <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Running model inference &amp; computing trajectory...</p>
+                        </div>
+
+                        <div id="predictError" class="hidden rounded-xl p-3.5 text-xs font-medium bg-rose-500/10 border border-rose-500/25 text-rose-700 dark:text-rose-300">
+                            Prediction failed. Try again later.
+                        </div>
+
+                        <div id="predictResults" class="hidden space-y-4">
+                            <!-- Last Close Baseline -->
+                            <div class="rounded-xl px-3.5 py-2.5 border border-slate-200/70 dark:border-emerald-500/15 flex items-center justify-between text-xs" style="background: var(--ss-bg-alt);">
+                                <span class="text-slate-500 dark:text-slate-400">Baseline Close (<span id="lastDate" class="ss-mono-nums">--</span>)</span>
+                                <span id="lastClose" class="ss-mono-nums font-bold text-slate-900 dark:text-white">--</span>
+                            </div>
+
+                            <!-- AI Comparison Cards (1 or 2 cards) -->
+                            <div id="predictionComparisonCards" class="grid grid-cols-1 gap-3"></div>
+
+                            <!-- Day-by-Day Trajectory -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        Daily Forecast Schedule
+                                    </span>
+                                    <span class="text-[11px] text-slate-500 dark:text-slate-400">Plotted on chart</span>
+                                </div>
+                                <ul id="predList" class="divide-y divide-slate-200/60 dark:divide-emerald-500/10 rounded-xl border border-slate-200/70 dark:border-emerald-500/15 max-h-60 overflow-y-auto text-xs ss-mono-nums" style="background: var(--ss-bg-alt);"></ul>
+                            </div>
+
+                            <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                Educational ML projection based on 60-day technical windows. Not financial advice.
+                            </p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Non-trained Ticker Notice -->
+                    <div class="py-4 space-y-4">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">ML Price Forecast Universe</h2>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
+                                Live technical charts, indicators, market news, and AI Analyst chat are active for <strong class="ss-mono-nums">{{ display_symbol }}</strong>. Pre-trained XGBoost &amp; LSTM price models are calibrated for the 10 NSE Blue-Chip benchmarks:
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for sym in ['TCS.NS', 'RELIANCE.NS', 'INFY.NS', 'HDFCBANK.NS', 'ICICIBANK.NS', 'SBIN.NS'] %}
+                            <a href="{{ url_for('info', symbol=sym) }}"
+                               class="ss-badge-neutral ss-mono-nums hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+                                {{ sym.split('.')[0] }}
+                            </a>
+                            {% endfor %}
+                        </div>
+                        <a href="{{ url_for('predict') }}" class="ss-btn-secondary w-full text-xs py-2.5 rounded-xl">
+                            Browse All 10 AI-Trained Equities →
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- PANEL 2: COMPANY NEWS -->
+                <div id="panel-news" class="dock-panel hidden p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Market Headlines</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Curated news for {{ clean_company_name }}</p>
+                        </div>
+                        <button type="button" id="refreshNewsBtn" class="ss-btn-secondary px-2.5 py-1.5 text-xs rounded-lg" title="Refresh company news">
+                            Refresh
+                        </button>
+                    </div>
+
+                    <div id="newsLoading" class="hidden py-10 flex flex-col items-center justify-center gap-2.5">
+                        <svg class="animate-spin h-7 w-7 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                        </svg>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Fetching latest headlines...</span>
+                    </div>
+
+                    <ul id="newsList" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></ul>
+                </div>
+
+                <!-- PANEL 3: AI ANALYST CHAT -->
+                <div id="panel-chatbot" class="dock-panel hidden flex flex-col h-[580px]">
+                    <!-- Analyst Header -->
+                    <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-emerald-500/15 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ clean_company_name }} Analyst</h2>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">OpenAI · Live Web Search Enriched</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Message Stream -->
+                    <div id="chatWindow" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-0">
+                        <div class="rounded-xl p-3.5 border border-slate-200/70 dark:border-emerald-500/15 text-xs space-y-2.5" style="background: var(--ss-bg-alt);">
+                            <p class="font-semibold text-slate-900 dark:text-slate-100">
+                                Ask anything about {{ clean_company_name }} ({{ display_symbol }})
+                            </p>
+                            <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
+                                Get instant fundamental breakdowns, recent earnings catalysts, and bull vs. bear risk analysis.
+                            </p>
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <button type="button" data-quick-prompt="Give me a concise fundamental overview and recent performance of {{ clean_company_name }}."
+                                        class="chat-quick-prompt px-2.5 py-1 rounded-lg text-[11px] font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors">
+                                    Overview
+                                </button>
+                                <button type="button" data-quick-prompt="What are the key bull and bear arguments for {{ clean_company_name }} right now?"
+                                        class="chat-quick-prompt px-2.5 py-1 rounded-lg text-[11px] font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors">
+                                    Bull vs Bear
+                                </button>
+                                <button type="button" data-quick-prompt="What are the latest news catalysts and risk factors for {{ clean_company_name }}?"
+                                        class="chat-quick-prompt px-2.5 py-1 rounded-lg text-[11px] font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors">
+                                    Catalysts &amp; Risks
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input Bar -->
+                    <div class="p-4 border-t border-slate-200/70 dark:border-emerald-500/15" style="background: var(--ss-bg-alt);">
+                        <div class="flex items-center gap-2">
+                            <input
+                                id="chatInput"
+                                type="text"
+                                placeholder="Ask about {{ clean_company_name }}..."
+                                aria-label="Message AI Analyst"
+                                class="ss-input flex-1 py-2.5 px-3.5 text-xs rounded-xl"
+                            />
+                            <button
+                                type="button"
+                                id="sendChatBtn"
+                                aria-label="Send message"
+                                class="ss-btn-primary p-2.5 rounded-xl shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div id="chatStatus" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1.5 min-h-[16px]"></div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
     </div>
 </div>
 {% endblock %}
+
 {% block scripts %}
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const ctx = document.getElementById('stockChart').getContext('2d');
-        const loading = document.getElementById('chartLoading');
-        const errorDiv = document.getElementById('chartError');
-        const symbol = {{ company_name|tojson }};
-        // Extract clean company name without .NS suffix for display
-        const cleanCompanyName = symbol.replace(/\.NS$/, '');
-        const periodButtons = document.querySelectorAll('.period-btn');
-        let chart;
-        let currentPeriod = 'max';
-        let lastPrediction = null; // Variable to store the last prediction
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const symbol = {{ (symbol or company_name) | tojson }};
+    const cleanCompanyName = {{ clean_company_name | tojson }};
+    const canPredict = {{ can_predict | tojson }};
+    const isIndian = /\.(NS|BO)$/i.test(symbol || '');
+    const currencySymbol = isIndian ? '₹' : '$';
 
-        // Watch for the prediction panel being hidden and clear predictions
-        document.addEventListener('alpine:init', () => {
-            Alpine.data('stockApp', () => ({
-                tab: '',
-                init() {
-                    this.$watch('tab', value => {
-                        if (value !== 'predict') {
-                            lastPrediction = null;
-                            removeExistingPredictionDataset();
-                            if (chart) chart.update();
-                        }
-                    });
-                }
-            }));
+    const ctx = document.getElementById('stockChart').getContext('2d');
+    const loadingEl = document.getElementById('chartLoading');
+    const errorEl = document.getElementById('chartError');
+    const errorMsgEl = document.getElementById('chartErrorMessage');
+    const retryBtn = document.getElementById('retryChartBtn');
+    const periodButtons = document.querySelectorAll('.period-btn');
+    const overlayButtons = document.querySelectorAll('.overlay-btn');
+
+    let chart = null;
+    let currentPeriod = '1y';
+    let currentHistory = [];
+    let baselineIndicators = null;
+    let activeOverlays = { sma20: false, sma50: false, bb: false };
+
+    // Forecast state (locked to next 7 trading days)
+    let selectedModelChoice = '0'; // '0' = XGBoost, '1' = LSTM, 'both' = Compare
+    const selectedDays = 7;
+    let activePredictions = { xgb: null, lstm: null };
+    let newsLoadedOnce = false;
+    let chatHistory = [];
+
+    function fmtPrice(val) {
+        if (val === null || val === undefined || isNaN(val)) return '--';
+        return currencySymbol + Number(val).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
         });
+    }
 
-        async function fetchAndRender(period) {
-            try {
-                loading.style.display = 'flex';
-                errorDiv.classList.add('hidden');
-                if (chart) { chart.destroy(); }
-                // Fetch historical data for selected period
-                const resp = await fetch(`/api/stock-history?symbol=${encodeURIComponent(symbol)}&period=${encodeURIComponent(period)}`);
-                const data = await resp.json();
-                let chartData = {
-                    labels: [],
-                    datasets: [{
-                        label: symbol + ' Close Price',
-                        data: [],
-                        borderColor: '#22d3a3',
-                        backgroundColor: 'rgba(34,211,163,0.1)',
-                        pointRadius: 0,
-                        borderWidth: 2,
-                        tension: 0.1,
-                        fill: true,
-                    }]
-                };
-                if (data.history && data.history.length > 0) {
-                    chartData.labels = data.history.map(d => d.x);
-                    chartData.datasets[0].data = data.history.map(d => d.y);
-                    chart = new Chart(ctx, {
-                        type: 'line',
-                        data: chartData,
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: { display: false },
-                                tooltip: { mode: 'index', intersect: false }
-                            },
-                            scales: {
-                                x: {
-                                    type: 'time',
-                                    time: { unit: period === '1d' || period === '5d' ? 'day' : (period === '1mo' || period === '6mo' ? 'month' : 'year') },
-                                    ticks: { color: '#a7f3d0' },
-                                    grid: { color: 'rgba(34,211,163,0.1)' }
-                                },
-                                y: {
-                                    ticks: { color: '#a7f3d0' },
-                                    grid: { color: 'rgba(34,211,163,0.1)' }
-                                }
-                            }
-                        }
-                    });
-                    loading.style.display = 'none';
+    function fmtSignedPct(pct) {
+        if (pct === null || pct === undefined || isNaN(pct)) return '--';
+        const sign = pct >= 0 ? '+' : '';
+        return `${sign}${pct.toFixed(2)}%`;
+    }
 
-                    // --- FIX: Re-apply predictions if panel is open ---
-                    if (lastPrediction) {
-                        addPredictionsToChart(lastPrediction);
-                    }
-                    // --- End Fix ---
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+    }
 
-                } else {
-                    loading.style.display = 'none';
-                    errorDiv.classList.remove('hidden');
-                }
-            } catch (e) {
-                loading.style.display = 'none';
-                errorDiv.classList.remove('hidden');
+    // -------------------------------------------------------------------------
+    // Theme Helpers for Chart.js
+    // -------------------------------------------------------------------------
+    function isDarkTheme() {
+        if (typeof window.getStockSenseTheme === 'function') {
+            return window.getStockSenseTheme() === 'dark';
+        }
+        return document.documentElement.classList.contains('dark');
+    }
+
+    function getChartPalette(dark) {
+        if (dark) {
+            return {
+                line: '#10b981',
+                fillTop: 'rgba(16, 185, 129, 0.24)',
+                fillBottom: 'rgba(16, 185, 129, 0.0)',
+                grid: 'rgba(148, 163, 184, 0.10)',
+                tick: '#94a3b8',
+                tooltipBg: 'rgba(14, 24, 21, 0.96)',
+                tooltipTitle: '#f1f5f9',
+                tooltipBody: '#cbd5e1',
+                tooltipBorder: 'rgba(52, 211, 153, 0.30)',
+                sma20: '#38bdf8',
+                sma50: '#a78bfa',
+                bb: 'rgba(45, 212, 191, 0.60)',
+                xgb: '#f59e0b',
+                lstm: '#22d3ee'
+            };
+        }
+        return {
+            line: '#059669',
+            fillTop: 'rgba(5, 150, 105, 0.18)',
+            fillBottom: 'rgba(5, 150, 105, 0.0)',
+            grid: 'rgba(15, 23, 42, 0.07)',
+            tick: '#475569',
+            tooltipBg: 'rgba(255, 255, 255, 0.97)',
+            tooltipTitle: '#0f172a',
+            tooltipBody: '#334155',
+            tooltipBorder: 'rgba(5, 150, 105, 0.28)',
+            sma20: '#0284c7',
+            sma50: '#7c3aed',
+            bb: 'rgba(13, 148, 136, 0.55)',
+            xgb: '#d97706',
+            lstm: '#0891b2'
+        };
+    }
+
+    function buildAreaGradient(palette) {
+        const h = ctx.canvas.clientHeight || 380;
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, palette.fillTop);
+        grad.addColorStop(1, palette.fillBottom);
+        return grad;
+    }
+
+    function applyChartTheme(themeOverride) {
+        if (!chart) return;
+        const dark = themeOverride ? themeOverride === 'dark' : isDarkTheme();
+        const p = getChartPalette(dark);
+
+        chart.options.scales.x.ticks.color = p.tick;
+        chart.options.scales.x.grid.color = p.grid;
+        chart.options.scales.y.ticks.color = p.tick;
+        chart.options.scales.y.grid.color = p.grid;
+
+        chart.options.plugins.tooltip.backgroundColor = p.tooltipBg;
+        chart.options.plugins.tooltip.titleColor = p.tooltipTitle;
+        chart.options.plugins.tooltip.bodyColor = p.tooltipBody;
+        chart.options.plugins.tooltip.borderColor = p.tooltipBorder;
+
+        chart.data.datasets.forEach(ds => {
+            if (ds._ssRole === 'price') {
+                ds.borderColor = p.line;
+                ds.backgroundColor = buildAreaGradient(p);
+            } else if (ds._ssRole === 'sma20') {
+                ds.borderColor = p.sma20;
+            } else if (ds._ssRole === 'sma50') {
+                ds.borderColor = p.sma50;
+            } else if (ds._ssRole === 'bb') {
+                ds.borderColor = p.bb;
+            } else if (ds._ssRole === 'xgb') {
+                ds.borderColor = p.xgb;
+            } else if (ds._ssRole === 'lstm') {
+                ds.borderColor = p.lstm;
             }
+        });
+        chart.update('none');
+    }
+
+    window.addEventListener('ss-theme-change', function (e) {
+        const theme = e && e.detail ? e.detail.theme : null;
+        applyChartTheme(theme);
+    });
+
+    // -------------------------------------------------------------------------
+    // Technical Indicator Calculations (SMA, EMA, RSI-14, MACD, Bollinger, Vol)
+    // -------------------------------------------------------------------------
+    function calcSMA(history, windowSize) {
+        const out = [];
+        for (let i = 0; i < history.length; i++) {
+            if (i < windowSize - 1) continue;
+            let sum = 0;
+            for (let j = i - windowSize + 1; j <= i; j++) sum += history[j].y;
+            out.push({ x: history[i].x, y: sum / windowSize });
+        }
+        return out;
+    }
+
+    function calcEMAValues(values, span) {
+        if (!values.length) return [];
+        const k = 2 / (span + 1);
+        const ema = [values[0]];
+        for (let i = 1; i < values.length; i++) {
+            ema.push(values[i] * k + ema[i - 1] * (1 - k));
+        }
+        return ema;
+    }
+
+    function calcBollinger(history, windowSize = 20, mult = 2) {
+        const upper = [];
+        const lower = [];
+        const middle = [];
+        for (let i = windowSize - 1; i < history.length; i++) {
+            let sum = 0;
+            for (let j = i - windowSize + 1; j <= i; j++) sum += history[j].y;
+            const mean = sum / windowSize;
+            let sq = 0;
+            for (let j = i - windowSize + 1; j <= i; j++) {
+                const diff = history[j].y - mean;
+                sq += diff * diff;
+            }
+            const std = Math.sqrt(sq / windowSize);
+            upper.push({ x: history[i].x, y: mean + mult * std });
+            middle.push({ x: history[i].x, y: mean });
+            lower.push({ x: history[i].x, y: mean - mult * std });
+        }
+        return { upper, middle, lower };
+    }
+
+    function calcRSI14(values) {
+        if (values.length < 15) return null;
+        let gains = 0;
+        let losses = 0;
+        const start = values.length - 14;
+        for (let i = start; i < values.length; i++) {
+            const delta = values[i] - values[i - 1];
+            if (delta > 0) gains += delta;
+            else losses += Math.abs(delta);
+        }
+        const avgGain = gains / 14;
+        const avgLoss = losses / 14;
+        if (avgLoss === 0) return 100;
+        const rs = avgGain / avgLoss;
+        return 100 - (100 / (1 + rs));
+    }
+
+    function calcVolatilityAnn(values) {
+        if (values.length < 21) return null;
+        const slice = values.slice(-21);
+        const returns = [];
+        for (let i = 1; i < slice.length; i++) {
+            if (slice[i - 1] > 0) returns.push((slice[i] - slice[i - 1]) / slice[i - 1]);
+        }
+        if (returns.length < 5) return null;
+        const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
+        const variance = returns.reduce((a, r) => a + Math.pow(r - mean, 2), 0) / returns.length;
+        return Math.sqrt(variance) * Math.sqrt(252) * 100;
+    }
+
+    function computeIndicators(history) {
+        const closes = history.map(d => d.y);
+        const lastClose = closes[closes.length - 1];
+        const sma20Arr = calcSMA(history, 20);
+        const sma50Arr = calcSMA(history, 50);
+        const ema10Arr = calcEMAValues(closes, 10);
+        const ema12Arr = calcEMAValues(closes, 12);
+        const ema26Arr = calcEMAValues(closes, 26);
+        const macdLineArr = ema12Arr.map((v, i) => v - ema26Arr[i]);
+        const signalLineArr = calcEMAValues(macdLineArr, 9);
+        const bb = calcBollinger(history, 20, 2);
+
+        const sma20 = sma20Arr.length ? sma20Arr[sma20Arr.length - 1].y : null;
+        const sma50 = sma50Arr.length ? sma50Arr[sma50Arr.length - 1].y : null;
+        const ema10 = ema10Arr.length ? ema10Arr[ema10Arr.length - 1] : null;
+        const macd = macdLineArr.length >= 26 ? macdLineArr[macdLineArr.length - 1] : null;
+        const macdSignal = signalLineArr.length >= 26 ? signalLineArr[signalLineArr.length - 1] : null;
+        const macdHist = (macd !== null && macdSignal !== null) ? macd - macdSignal : null;
+        const rsi = calcRSI14(closes);
+        const vol = calcVolatilityAnn(closes);
+        const bbUpper = bb.upper.length ? bb.upper[bb.upper.length - 1].y : null;
+        const bbMid = bb.middle.length ? bb.middle[bb.middle.length - 1].y : null;
+        const bbLower = bb.lower.length ? bb.lower[bb.lower.length - 1].y : null;
+
+        return { lastClose, sma20, sma50, ema10, macd, macdSignal, macdHist, rsi, vol, bbUpper, bbMid, bbLower };
+    }
+
+    function renderMetricsAndTechnicals(history, periodLabel) {
+        if (!history || !history.length) return;
+
+        const first = history[0];
+        const latest = history[history.length - 1];
+        const prev = history.length > 1 ? history[history.length - 2] : latest;
+
+        // Header price & daily change
+        const dailyDiff = latest.y - prev.y;
+        const dailyPct = prev.y ? (dailyDiff / prev.y) * 100 : 0;
+        const periodDiff = latest.y - first.y;
+        const periodPct = first.y ? (periodDiff / first.y) * 100 : 0;
+
+        document.getElementById('headerCurrentPrice').textContent = fmtPrice(latest.y);
+        const chgEl = document.getElementById('headerPriceChange');
+        chgEl.textContent = `${dailyDiff >= 0 ? '▲' : '▼'} ${fmtPrice(Math.abs(dailyDiff))} (${fmtSignedPct(dailyPct)})`;
+        chgEl.className = `${dailyDiff >= 0 ? 'ss-badge-gain' : 'ss-badge-loss'} ss-mono-nums text-xs sm:text-sm`;
+
+        const pRetEl = document.getElementById('headerPeriodReturn');
+        pRetEl.textContent = `${periodLabel.toUpperCase()}: ${fmtSignedPct(periodPct)}`;
+        pRetEl.className = `ss-mono-nums font-semibold ${periodDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        document.getElementById('headerLastUpdated').textContent = `· Close as of ${latest.x}`;
+
+        // Period High / Low
+        let highPt = history[0];
+        let lowPt = history[0];
+        for (const pt of history) {
+            if (pt.y > highPt.y) highPt = pt;
+            if (pt.y < lowPt.y) lowPt = pt;
+        }
+        document.getElementById('metricHighLabel').textContent = periodLabel.toUpperCase();
+        document.getElementById('metricLowLabel').textContent = periodLabel.toUpperCase();
+        document.getElementById('metricPeriodHigh').textContent = fmtPrice(highPt.y);
+        document.getElementById('metricPeriodHighDate').textContent = highPt.x;
+        document.getElementById('metricPeriodLow').textContent = fmtPrice(lowPt.y);
+        document.getElementById('metricPeriodLowDate').textContent = lowPt.x;
+
+        const retValEl = document.getElementById('metricPeriodReturn');
+        retValEl.textContent = fmtSignedPct(periodPct);
+        retValEl.className = `ss-mono-nums text-lg font-bold mt-1 ${periodPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        document.getElementById('metricPeriodDelta').textContent = `${periodDiff >= 0 ? '+' : '-'}${fmtPrice(Math.abs(periodDiff))}`;
+
+        // Indicators: use current history if >= 30 bars, else fallback to cached 1Y baseline
+        let ind = computeIndicators(history);
+        if (history.length >= 30) {
+            baselineIndicators = ind;
+        } else if (baselineIndicators) {
+            ind = Object.assign({}, baselineIndicators, { lastClose: latest.y });
         }
 
-        // Button click handler
-        periodButtons.forEach(btn => {
-            btn.addEventListener('click', function() {
-                periodButtons.forEach(b => b.classList.remove('border-green-400', 'bg-green-900', 'text-green-100'));
-                this.classList.add('border-green-400', 'bg-green-900', 'text-green-100');
-                currentPeriod = this.getAttribute('data-period');
-                fetchAndRender(currentPeriod);
+        // KPI Cards: SMA20, RSI14, Volatility
+        document.getElementById('metricSMA20').textContent = ind.sma20 !== null ? fmtPrice(ind.sma20) : 'N/A';
+        const smaSig = document.getElementById('metricSMA20Signal');
+        if (ind.sma20 !== null) {
+            const above = ind.lastClose >= ind.sma20;
+            smaSig.textContent = above ? 'Above SMA20 (Bullish)' : 'Below SMA20 (Bearish)';
+            smaSig.className = `text-[11px] font-medium mt-0.5 ${above ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        } else {
+            smaSig.textContent = 'Needs 20+ bars';
+        }
+
+        document.getElementById('metricRSI14').textContent = ind.rsi !== null ? ind.rsi.toFixed(1) : 'N/A';
+        const rsiSig = document.getElementById('metricRSI14Signal');
+        const techRSIBadge = document.getElementById('techRSIBadge');
+        if (ind.rsi !== null) {
+            let label = 'Neutral Zone';
+            let cls = 'text-slate-500 dark:text-slate-400';
+            let badgeCls = 'ss-badge-neutral';
+            if (ind.rsi >= 70) { label = 'Overbought'; cls = 'text-rose-600 dark:text-rose-400'; badgeCls = 'ss-badge-loss'; }
+            else if (ind.rsi <= 30) { label = 'Oversold'; cls = 'text-emerald-600 dark:text-emerald-400'; badgeCls = 'ss-badge-gain'; }
+            rsiSig.textContent = label;
+            rsiSig.className = `text-[11px] font-medium mt-0.5 ${cls}`;
+            document.getElementById('techRSIValue').textContent = ind.rsi.toFixed(2);
+            document.getElementById('techRSIBar').style.width = `${Math.max(4, Math.min(100, ind.rsi))}%`;
+            techRSIBadge.textContent = label;
+            techRSIBadge.className = `${badgeCls} text-[10px]`;
+        } else {
+            rsiSig.textContent = 'Needs 15+ bars';
+            document.getElementById('techRSIValue').textContent = 'N/A';
+            techRSIBadge.textContent = 'N/A';
+        }
+
+        document.getElementById('metricVolatility').textContent = ind.vol !== null ? `${ind.vol.toFixed(1)}%` : 'N/A';
+        const volSig = document.getElementById('metricVolatilitySignal');
+        if (ind.vol !== null) {
+            volSig.textContent = ind.vol < 20 ? 'Low Volatility' : (ind.vol < 35 ? 'Moderate Risk' : 'High Volatility');
+        } else {
+            volSig.textContent = '20D Annualized';
+        }
+
+        // Technical Matrix Details: MACD, MAs, Bollinger
+        const macdBadge = document.getElementById('techMACDBadge');
+        if (ind.macd !== null && ind.macdSignal !== null) {
+            document.getElementById('techMACDValue').textContent = ind.macd.toFixed(2);
+            document.getElementById('techMACDSignal').textContent = ind.macdSignal.toFixed(2);
+            document.getElementById('techMACDHist').textContent = (ind.macdHist >= 0 ? '+' : '') + ind.macdHist.toFixed(2);
+            const bullMacd = ind.macd >= ind.macdSignal;
+            macdBadge.textContent = bullMacd ? 'Bullish' : 'Bearish';
+            macdBadge.className = `${bullMacd ? 'ss-badge-gain' : 'ss-badge-loss'} text-[10px]`;
+        } else {
+            document.getElementById('techMACDValue').textContent = 'N/A';
+            document.getElementById('techMACDSignal').textContent = '--';
+            document.getElementById('techMACDHist').textContent = '--';
+            macdBadge.textContent = 'N/A';
+        }
+
+        document.getElementById('techEMA10').textContent = ind.ema10 !== null ? fmtPrice(ind.ema10) : '--';
+        document.getElementById('techSMA20').textContent = ind.sma20 !== null ? fmtPrice(ind.sma20) : '--';
+        document.getElementById('techSMA50').textContent = ind.sma50 !== null ? fmtPrice(ind.sma50) : '--';
+        const maBadge = document.getElementById('techMABadge');
+        if (ind.sma20 !== null && ind.sma50 !== null) {
+            const golden = ind.sma20 >= ind.sma50;
+            maBadge.textContent = golden ? 'Uptrend' : 'Downtrend';
+            maBadge.className = `${golden ? 'ss-badge-gain' : 'ss-badge-loss'} text-[10px]`;
+        } else {
+            maBadge.textContent = 'N/A';
+        }
+
+        document.getElementById('techBBUpper').textContent = ind.bbUpper !== null ? fmtPrice(ind.bbUpper) : '--';
+        document.getElementById('techBBMid').textContent = ind.bbMid !== null ? fmtPrice(ind.bbMid) : '--';
+        document.getElementById('techBBLower').textContent = ind.bbLower !== null ? fmtPrice(ind.bbLower) : '--';
+        const bbBadge = document.getElementById('techBBBadge');
+        if (ind.bbUpper !== null && ind.bbLower !== null && ind.bbUpper > ind.bbLower) {
+            const pctB = ((ind.lastClose - ind.bbLower) / (ind.bbUpper - ind.bbLower)) * 100;
+            bbBadge.textContent = `%B ${pctB.toFixed(0)}%`;
+            bbBadge.className = `${pctB > 85 ? 'ss-badge-loss' : (pctB < 15 ? 'ss-badge-gain' : 'ss-badge-neutral')} text-[10px]`;
+        } else {
+            bbBadge.textContent = 'N/A';
+        }
+
+        // Overall Technical Consensus Badge
+        let bullScore = 0;
+        let checks = 0;
+        if (ind.sma20 !== null) { checks++; if (ind.lastClose >= ind.sma20) bullScore++; }
+        if (ind.sma50 !== null) { checks++; if (ind.lastClose >= ind.sma50) bullScore++; }
+        if (ind.macd !== null && ind.macdSignal !== null) { checks++; if (ind.macd >= ind.macdSignal) bullScore++; }
+        if (ind.rsi !== null) { checks++; if (ind.rsi >= 45 && ind.rsi <= 70) bullScore++; }
+        const overallEl = document.getElementById('techOverallSignal');
+        if (checks > 0) {
+            const ratio = bullScore / checks;
+            if (ratio >= 0.7) {
+                overallEl.textContent = 'Technical Bias: Bullish';
+                overallEl.className = 'ss-badge-gain text-xs';
+            } else if (ratio <= 0.35) {
+                overallEl.textContent = 'Technical Bias: Bearish';
+                overallEl.className = 'ss-badge-loss text-xs';
+            } else {
+                overallEl.textContent = 'Technical Bias: Neutral';
+                overallEl.className = 'ss-badge-neutral text-xs';
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Chart Rendering & Dynamic Overlays
+    // -------------------------------------------------------------------------
+    function buildChartDatasets() {
+        const p = getChartPalette(isDarkTheme());
+        const datasets = [{
+            label: `${symbol} Close`,
+            _ssRole: 'price',
+            data: currentHistory.map(d => ({ x: d.x, y: d.y })),
+            borderColor: p.line,
+            backgroundColor: buildAreaGradient(p),
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: p.line,
+            borderWidth: 2,
+            tension: 0.15,
+            fill: true
+        }];
+
+        if (activeOverlays.sma20 && currentHistory.length >= 20) {
+            datasets.push({
+                label: 'SMA 20',
+                _ssRole: 'sma20',
+                data: calcSMA(currentHistory, 20),
+                borderColor: p.sma20,
+                borderWidth: 1.5,
+                pointRadius: 0,
+                tension: 0.15,
+                fill: false
             });
-        });
-        // Set default (Max) active
-        periodButtons[periodButtons.length - 1].classList.add('border-green-400', 'bg-green-900', 'text-green-100');
-        fetchAndRender(currentPeriod);
-
-        // Prediction: hook up predict button and panel
-        const predictBtn = document.getElementById('predictBtn');
-
-        // helper to wait for elements rendered by Alpine's x-if
-        async function waitForElements(ids, timeout = 1500) {
-            const start = Date.now();
-            while (Date.now() - start < timeout) {
-                const found = ids.map(id => document.getElementById(id));
-                if (found.every(el => el !== null)) return found;
-                await new Promise(r => setTimeout(r, 100));
-            }
-            return ids.map(id => document.getElementById(id));
         }
 
-        function removeExistingPredictionDataset() {
-            if (!chart || !chart.data || !chart.data.datasets) return;
-            const idx = chart.data.datasets.findIndex(d => d && d.label && d.label.toLowerCase().includes('predicted'));
-            if (idx !== -1) {
-                chart.data.datasets.splice(idx, 1);
-            }
+        if (activeOverlays.sma50 && currentHistory.length >= 50) {
+            datasets.push({
+                label: 'SMA 50',
+                _ssRole: 'sma50',
+                data: calcSMA(currentHistory, 50),
+                borderColor: p.sma50,
+                borderWidth: 1.5,
+                pointRadius: 0,
+                tension: 0.15,
+                fill: false
+            });
         }
 
-        function addPredictionsToChart(predictions) {
-            if (!chart || !predictions || predictions.length === 0) return;
-            removeExistingPredictionDataset();
+        if (activeOverlays.bb && currentHistory.length >= 20) {
+            const bb = calcBollinger(currentHistory, 20, 2);
+            datasets.push({
+                label: 'BB Upper',
+                _ssRole: 'bb',
+                data: bb.upper,
+                borderColor: p.bb,
+                borderWidth: 1,
+                borderDash: [4, 4],
+                pointRadius: 0,
+                fill: false
+            });
+            datasets.push({
+                label: 'BB Lower',
+                _ssRole: 'bb',
+                data: bb.lower,
+                borderColor: p.bb,
+                borderWidth: 1,
+                borderDash: [4, 4],
+                pointRadius: 0,
+                fill: false
+            });
+        }
 
-            const dataset = {
-                label: 'Predicted',
-                data: predictions, // Use predictions directly
-                borderColor: '#f97316',
-                backgroundColor: 'rgba(249,115,22,0.06)',
+        const bridgePoint = currentHistory.length ? currentHistory[currentHistory.length - 1] : null;
+
+        if (activePredictions.xgb && activePredictions.xgb.predictions && activePredictions.xgb.predictions.length) {
+            const pts = bridgePoint
+                ? [{ x: bridgePoint.x, y: bridgePoint.y }, ...activePredictions.xgb.predictions]
+                : activePredictions.xgb.predictions;
+            datasets.push({
+                label: 'XGBoost Predicted',
+                _ssRole: 'xgb',
+                data: pts,
+                borderColor: p.xgb,
+                backgroundColor: 'rgba(245, 158, 11, 0.08)',
                 pointRadius: 3,
-                borderWidth: 2,
+                pointHoverRadius: 5,
+                borderWidth: 2.25,
                 borderDash: [6, 4],
                 tension: 0.2,
                 fill: false
-            };
-            chart.data.datasets.push(dataset);
-
-            // Adjust chart axis to show predictions
-            const lastPredictionDate = new Date(predictions[predictions.length - 1].x);
-            const lastHistoryDate = new Date(chart.data.labels[chart.data.labels.length - 1]);
-            
-            if (lastPredictionDate > lastHistoryDate) {
-                 chart.options.scales.x.max = lastPredictionDate.valueOf();
-            }
-
-            chart.update();
+            });
         }
 
-        async function runPrediction(days = 7) {
-            // ensure panel elements are present (Alpine x-if renders them after tab change)
-            const [predictLoading, predictResults, predictError, predList, lastCloseEl, lastDateEl] = await waitForElements([
-                'predictLoading', 'predictResults', 'predictError', 'predList', 'lastClose', 'lastDate'
-            ], 2000);
-            if (!predictLoading || !predictResults || !predList) {
-                console.warn('Prediction UI elements not found; aborting prediction');
+        if (activePredictions.lstm && activePredictions.lstm.predictions && activePredictions.lstm.predictions.length) {
+            const pts = bridgePoint
+                ? [{ x: bridgePoint.x, y: bridgePoint.y }, ...activePredictions.lstm.predictions]
+                : activePredictions.lstm.predictions;
+            datasets.push({
+                label: 'LSTM Predicted',
+                _ssRole: 'lstm',
+                data: pts,
+                borderColor: p.lstm,
+                backgroundColor: 'rgba(34, 211, 238, 0.08)',
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                borderWidth: 2.25,
+                borderDash: [3, 3],
+                tension: 0.2,
+                fill: false
+            });
+        }
+
+        // Sync legend visibility
+        document.getElementById('legendSMA20').classList.toggle('hidden', !activeOverlays.sma20);
+        document.getElementById('legendSMA50').classList.toggle('hidden', !activeOverlays.sma50);
+        document.getElementById('legendBB').classList.toggle('hidden', !activeOverlays.bb);
+        document.getElementById('legendXGB').classList.toggle('hidden', !(activePredictions.xgb && activePredictions.xgb.predictions));
+        document.getElementById('legendLSTM').classList.toggle('hidden', !(activePredictions.lstm && activePredictions.lstm.predictions));
+
+        return datasets;
+    }
+
+    function renderChart() {
+        if (!currentHistory.length) return;
+        const p = getChartPalette(isDarkTheme());
+        const unit = (currentPeriod === '5d' || currentPeriod === '1mo')
+            ? 'day'
+            : ((currentPeriod === '3mo' || currentPeriod === '6mo' || currentPeriod === 'ytd' || currentPeriod === '1y') ? 'month' : 'year');
+
+        if (chart) {
+            chart.destroy();
+            chart = null;
+        }
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets: buildChartDatasets() },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: p.tooltipBg,
+                        titleColor: p.tooltipTitle,
+                        bodyColor: p.tooltipBody,
+                        borderColor: p.tooltipBorder,
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 10,
+                        displayColors: true,
+                        callbacks: {
+                            label: function (context) {
+                                const val = context.parsed ? context.parsed.y : null;
+                                return ` ${context.dataset.label}: ${fmtPrice(val)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: { unit: unit, tooltipFormat: 'MMM dd, yyyy' },
+                        ticks: {
+                            color: p.tick,
+                            maxRotation: 0,
+                            autoSkipPadding: 18,
+                            font: { family: "'JetBrains Mono', monospace", size: 11 }
+                        },
+                        grid: { color: p.grid }
+                    },
+                    y: {
+                        position: 'right',
+                        ticks: {
+                            color: p.tick,
+                            font: { family: "'JetBrains Mono', monospace", size: 11 },
+                            callback: function (value) {
+                                return currencySymbol + Number(value).toLocaleString();
+                            }
+                        },
+                        grid: { color: p.grid }
+                    }
+                }
+            }
+        });
+    }
+
+    async function fetchAndRender(period) {
+        loadingEl.style.display = 'flex';
+        errorEl.classList.add('hidden');
+
+        try {
+            const resp = await fetch(`/api/stock-history?symbol=${encodeURIComponent(symbol)}&period=${encodeURIComponent(period)}`);
+            const data = await resp.json();
+
+            if (resp.ok && data.history && data.history.length > 0) {
+                currentHistory = data.history;
+                renderMetricsAndTechnicals(currentHistory, period);
+                renderChart();
+                loadingEl.style.display = 'none';
+            } else {
+                loadingEl.style.display = 'none';
+                errorMsgEl.textContent = (data && data.error) || 'No historical data available for this stock.';
+                errorEl.classList.remove('hidden');
+            }
+        } catch (e) {
+            loadingEl.style.display = 'none';
+            errorMsgEl.textContent = 'Unable to load chart data. Please retry.';
+            errorEl.classList.remove('hidden');
+        }
+    }
+
+    // Period button handlers
+    function setActivePeriodBtn(period) {
+        periodButtons.forEach(b => {
+            b.classList.toggle('ss-period-active', b.getAttribute('data-period') === period);
+        });
+    }
+
+    periodButtons.forEach(btn => {
+        btn.addEventListener('click', function () {
+            currentPeriod = this.getAttribute('data-period');
+            setActivePeriodBtn(currentPeriod);
+            fetchAndRender(currentPeriod);
+        });
+    });
+
+    if (retryBtn) {
+        retryBtn.addEventListener('click', () => fetchAndRender(currentPeriod));
+    }
+
+    // Overlay toggle handlers
+    overlayButtons.forEach(btn => {
+        btn.addEventListener('click', function () {
+            const key = this.getAttribute('data-overlay');
+            activeOverlays[key] = !activeOverlays[key];
+            this.classList.toggle('ss-overlay-active', activeOverlays[key]);
+            if (currentHistory.length) renderChart();
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // Right Dock Tabs (Predict | News | Analyst Chat) — Zero DOM Destruction
+    // -------------------------------------------------------------------------
+    const dockTabButtons = document.querySelectorAll('.dock-tab-btn');
+    const dockPanels = {
+        predict: document.getElementById('panel-predict'),
+        news: document.getElementById('panel-news'),
+        chatbot: document.getElementById('panel-chatbot')
+    };
+
+    function activateDockTab(tabName) {
+        dockTabButtons.forEach(btn => {
+            const active = btn.getAttribute('data-dock-tab') === tabName;
+            btn.classList.toggle('ss-tab-active', active);
+            btn.classList.toggle('ss-tab-inactive', !active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        Object.keys(dockPanels).forEach(key => {
+            if (dockPanels[key]) {
+                dockPanels[key].classList.toggle('hidden', key !== tabName);
+            }
+        });
+        if (tabName === 'news' && !newsLoadedOnce) {
+            fetchCompanyNews();
+        }
+        if (tabName === 'chatbot') {
+            const ci = document.getElementById('chatInput');
+            if (ci) setTimeout(() => ci.focus(), 60);
+        }
+    }
+
+    dockTabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            activateDockTab(btn.getAttribute('data-dock-tab'));
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // AI Forecast Engine (XGBoost, LSTM, Compare Both — locked to 7 days)
+    // -------------------------------------------------------------------------
+    const modelChoiceBtns = document.querySelectorAll('.model-choice-btn');
+    const runPredictActionBtn = document.getElementById('runPredictActionBtn');
+    const clearPredictOverlayBtn = document.getElementById('clearPredictOverlayBtn');
+
+    function syncModelButtons() {
+        modelChoiceBtns.forEach(btn => {
+            const active = btn.getAttribute('data-model-choice') === selectedModelChoice;
+            btn.classList.toggle('ss-tab-active', active);
+            btn.classList.toggle('ss-tab-inactive', !active);
+        });
+    }
+
+    modelChoiceBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            selectedModelChoice = btn.getAttribute('data-model-choice');
+            syncModelButtons();
+        });
+    });
+
+    async function fetchSingleModelPrediction(modelCode, days) {
+        const url = `/api/predict?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&period=${encodeURIComponent(currentPeriod)}&model=${encodeURIComponent(modelCode)}`;
+        const resp = await fetch(url);
+        const json = await resp.json();
+        if (!resp.ok || json.error) {
+            throw new Error(json.error || `Model ${modelCode} returned status ${resp.status}`);
+        }
+        return json;
+    }
+
+    function buildModelSummaryCard(label, accentClass, result, errMsg) {
+        if (errMsg || !result || !result.predictions || !result.predictions.length) {
+            return `
+                <div class="rounded-xl p-4 border border-rose-500/25 bg-rose-500/5">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold ${accentClass}">${escapeHtml(label)}</span>
+                        <span class="ss-badge-loss text-[10px]">Unavailable</span>
+                    </div>
+                    <p class="text-[11px] text-rose-600 dark:text-rose-400 leading-relaxed">
+                        ${escapeHtml(errMsg || 'Prediction unavailable in current environment.')}
+                    </p>
+                </div>
+            `;
+        }
+        const preds = result.predictions;
+        const base = Number(result.last_close || preds[0].y);
+        const target = Number(preds[preds.length - 1].y);
+        const diff = target - base;
+        const pct = base ? (diff / base) * 100 : 0;
+        const bullish = diff >= 0;
+
+        return `
+            <div class="rounded-xl p-4 border border-slate-200/80 dark:border-emerald-500/20 space-y-2" style="background: var(--ss-bg-alt);">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold ${accentClass}">${escapeHtml(label)}</span>
+                    <span class="${bullish ? 'ss-badge-gain' : 'ss-badge-loss'} ss-mono-nums text-[10px]">
+                        ${bullish ? 'Bullish' : 'Bearish'} · ${fmtSignedPct(pct)}
+                    </span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Day ${preds.length} Target</div>
+                        <div class="ss-mono-nums text-xl font-extrabold text-slate-900 dark:text-white">${fmtPrice(target)}</div>
+                    </div>
+                    <div class="text-right ss-mono-nums text-xs ${bullish ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-semibold">
+                        ${diff >= 0 ? '+' : '-'}${fmtPrice(Math.abs(diff))}
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 ss-mono-nums flex justify-between pt-1.5 border-t border-slate-200/60 dark:border-emerald-500/10">
+                    <span>Target Date</span>
+                    <span>${escapeHtml(preds[preds.length - 1].x)}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    async function runPrediction() {
+        if (!canPredict) return;
+        const predictLoading = document.getElementById('predictLoading');
+        const predictResults = document.getElementById('predictResults');
+        const predictError = document.getElementById('predictError');
+        const predList = document.getElementById('predList');
+        const lastCloseEl = document.getElementById('lastClose');
+        const lastDateEl = document.getElementById('lastDate');
+        const cardsContainer = document.getElementById('predictionComparisonCards');
+
+        if (!predictLoading || !predictResults || !predList) return;
+
+        predictError.classList.add('hidden');
+        predictResults.classList.add('hidden');
+        predList.innerHTML = '';
+        cardsContainer.innerHTML = '';
+        predictLoading.classList.remove('hidden');
+
+        activePredictions = { xgb: null, lstm: null };
+
+        try {
+            let xgbRes = null, xgbErr = null;
+            let lstmRes = null, lstmErr = null;
+
+            if (selectedModelChoice === 'both') {
+                const [r0, r1] = await Promise.allSettled([
+                    fetchSingleModelPrediction(0, selectedDays),
+                    fetchSingleModelPrediction(1, selectedDays)
+                ]);
+                if (r0.status === 'fulfilled') xgbRes = r0.value;
+                else xgbErr = r0.reason ? r0.reason.message : 'XGBoost failed';
+                if (r1.status === 'fulfilled') lstmRes = r1.value;
+                else lstmErr = r1.reason ? r1.reason.message : 'LSTM failed';
+            } else if (selectedModelChoice === '1') {
+                try { lstmRes = await fetchSingleModelPrediction(1, selectedDays); }
+                catch (e) { lstmErr = e.message; }
+            } else {
+                try { xgbRes = await fetchSingleModelPrediction(0, selectedDays); }
+                catch (e) { xgbErr = e.message; }
+            }
+
+            predictLoading.classList.add('hidden');
+
+            if (!xgbRes && !lstmRes) {
+                predictError.textContent = xgbErr || lstmErr || 'Prediction failed. Please try again.';
+                predictError.classList.remove('hidden');
+                if (currentHistory.length) renderChart();
                 return;
             }
-            predictError.classList.add('hidden');
-            predictResults.classList.add('hidden');
-            predList.innerHTML = '';
-            predictLoading.classList.remove('hidden');
 
-            try {
-                // include the currently selected period so backend uses the same history as the chart
-                const resp = await fetch(`/api/predict?symbol=${encodeURIComponent(symbol)}&days=${encodeURIComponent(days)}&period=${encodeURIComponent(currentPeriod)}`);
-                const json = await resp.json();
-                predictLoading.classList.add('hidden');
-                if (json.error) {
-                    predictError.textContent = json.error || 'Prediction failed';
-                    predictError.classList.remove('hidden');
-                    lastPrediction = null; // Clear stored prediction on error
-                    return;
-                }
+            activePredictions.xgb = xgbRes;
+            activePredictions.lstm = lstmRes;
 
-                // Show results
-                lastCloseEl.textContent = json.last_close ? json.last_close.toFixed(2) : 'N/A';
-                lastDateEl.textContent = json.last_date || '';
-                json.predictions.forEach(p => {
-                    const li = document.createElement('li');
-                    li.textContent = `${p.x}: ${Number(p.y).toFixed(2)}`;
-                    predList.appendChild(li);
-                });
-                predictResults.classList.remove('hidden');
+            const primary = xgbRes || lstmRes;
+            lastCloseEl.textContent = primary.last_close ? fmtPrice(primary.last_close) : 'N/A';
+            lastDateEl.textContent = primary.last_date || '--';
 
-                // --- FIX: Store prediction and overlay on chart ---
-                lastPrediction = json.predictions;
-                addPredictionsToChart(lastPrediction);
-                // --- End Fix ---
-            } catch (e) {
-                predictLoading.classList.add('hidden');
-                predictError.textContent = 'Prediction failed. ' + (e && e.message ? e.message : '');
-                predictError.classList.remove('hidden');
-                lastPrediction = null; // Clear stored prediction on error
-            }
-        }
-
-        // Run prediction when the predict button is clicked (opens panel via Alpine and triggers prediction)
-        if (predictBtn) {
-            predictBtn.addEventListener('click', function() {
-                // small delay to let Alpine open the panel
-                setTimeout(() => runPrediction(7), 220);
-            });
-        }
-
-        // Company news: fetch top 5 headlines for this company when news panel opens
-        const newsBtn = document.getElementById('newsBtn');
-
-        async function fetchCompanyNews() {
-            const [newsLoadingEl, newsListEl] = await waitForElements(['newsLoading', 'newsList'], 2000);
-            if (!newsListEl) return;
-            newsLoadingEl.classList.remove('hidden');
-            newsListEl.innerHTML = '';
-            try {
-                const resp = await fetch(`/api/company-news?symbol=${encodeURIComponent(symbol)}&company=${encodeURIComponent(symbol)}`);
-                const json = await resp.json();
-                newsLoadingEl.classList.add('hidden');
-                if (json.articles && json.articles.length) {
-                    json.articles.forEach(a => {
-                        const li = document.createElement('li');
-                        li.className = 'text-green-300 hover:text-green-100 transition-colors';
-                        const fullTitle = a.title || 'Untitled';
-                        const maxLen = 110;
-                        const titleText = fullTitle.length > maxLen ? fullTitle.slice(0, maxLen).trim() + '…' : fullTitle;
-                        li.innerHTML = `
-                            <a href="${a.url}" title="${fullTitle.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-start gap-2">
-                                <span class="flex-1">${titleText}</span>
-                                <span class="text-green-400 opacity-80">→</span>
-                            </a>
-                        `;
-                        newsListEl.appendChild(li);
-                    });
-                } else {
-                    newsListEl.innerHTML = '<li class="text-green-200 text-center py-4">No recent news found.</li>';
-                }
-            } catch (e) {
-                newsLoadingEl.classList.add('hidden');
-                newsListEl.innerHTML = `<li class="text-red-400">Error fetching news: ${e && e.message ? e.message : e}</li>`;
-            }
-        }
-
-        if (newsBtn) {
-            newsBtn.addEventListener('click', function () {
-                // allow Alpine to render the panel, then fetch
-                setTimeout(() => fetchCompanyNews(), 220);
-            });
-        }
-
-        // Chatbot: simple client that forwards user message to /api/chat
-        let chatWindow, chatStatus, chatInput, sendChatBtn;
-
-        function appendMessage(role, text, hasSources = false) {
-            if (!chatWindow) return;
-            
-            const messageContainer = document.createElement('div');
-            messageContainer.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
-            
-            const contentWrapper = document.createElement('div');
-            contentWrapper.className = role === 'user' ? 'max-w-2xl' : 'max-w-2xl';
-            
-            const bubble = document.createElement('div');
-            bubble.className = 'px-4 py-3 rounded-lg text-sm leading-relaxed break-words';
-            bubble.style.wordWrap = 'break-word';
-            bubble.style.whiteSpace = 'pre-wrap';
-            bubble.textContent = text;
-            
-            if (role === 'user') {
-                // User message: green background, white text, rounded on left only
-                bubble.className += ' bg-green-600 text-white rounded-bl-lg rounded-tl-lg rounded-tr-lg';
+            // Render model summary / comparison cards
+            let cardsHtml = '';
+            if (selectedModelChoice === 'both') {
+                cardsHtml += buildModelSummaryCard('XGBoost Regressor', 'text-amber-600 dark:text-amber-400', xgbRes, xgbErr);
+                cardsHtml += buildModelSummaryCard('LSTM Neural Net', 'text-cyan-600 dark:text-cyan-400', lstmRes, lstmErr);
+            } else if (selectedModelChoice === '1') {
+                cardsHtml += buildModelSummaryCard('LSTM Neural Net', 'text-cyan-600 dark:text-cyan-400', lstmRes, lstmErr);
             } else {
-                // Assistant message: dark translucent background with green text to match site theme
-                bubble.className += ' bg-slate-800/60 text-green-100 border border-green-800/30 rounded-br-lg rounded-tr-lg rounded-tl-lg';
+                cardsHtml += buildModelSummaryCard('XGBoost Regressor', 'text-amber-600 dark:text-amber-400', xgbRes, xgbErr);
             }
-            
-            contentWrapper.appendChild(bubble);
+            cardsContainer.innerHTML = cardsHtml;
 
-            // If assistant message and sources exist, add small badge
-            if (role !== 'user' && hasSources) {
-                const badge = document.createElement('div');
-                badge.className = 'text-xs text-gray-500 mt-1 ml-1 flex items-center gap-1';
-                badge.innerHTML = '<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 1 1 0 000 2H6a6 6 0 016 6v3a3 3 0 01-3 3H7a1 1 0 100 2h2a5 5 0 005-5v-3a8 8 0 00-8-8H6a1 1 0 000 2H4a2 2 0 00-2 2v7a2 2 0 002 2h2a1 1 0 100-2H4V5z"></path></svg> Latest info from web';
-                contentWrapper.appendChild(badge);
-            }
-            messageContainer.appendChild(contentWrapper);
-            chatWindow.appendChild(messageContainer);
-            chatWindow.scrollTop = chatWindow.scrollHeight;
-        }
+            // Populate daily forecast schedule
+            const baseClose = Number(primary.last_close || 0);
+            const rows = primary.predictions || [];
+            rows.forEach((p, idx) => {
+                const li = document.createElement('li');
+                li.className = 'px-3.5 py-2 flex items-center justify-between gap-2';
+                const xgbVal = xgbRes && xgbRes.predictions && xgbRes.predictions[idx] ? Number(xgbRes.predictions[idx].y) : null;
+                const lstmVal = lstmRes && lstmRes.predictions && lstmRes.predictions[idx] ? Number(lstmRes.predictions[idx].y) : null;
 
-        async function sendChat() {
-            if (!chatInput || !chatWindow) return;
-            const text = chatInput.value.trim();
-            if (!text) return;
-            appendMessage('user', text);
-            chatInput.value = '';
-            chatStatus.textContent = 'Thinking...';
-
-            try {
-                const resp = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        model: 'gpt-5-mini',
-                        messages: [ { role: 'user', content: text } ],
-                        company: cleanCompanyName,
-                        symbol: symbol,
-                        period: currentPeriod,
-                        referer: window.location.href,
-                        title: document.title
-                    })
-                });
-
-                const json = await resp.json();
-                chatStatus.textContent = '';
-                if (!resp.ok) {
-                    let msg = (json && (json.error || (json.result && json.result.error))) || `Server error (${resp.status})`;
-                    if (typeof msg === 'object') {
-                        try { msg = JSON.stringify(msg, null, 2); } catch (e) { msg = String(msg); }
-                    }
-                    appendMessage('assistant', 'Error: ' + msg);
-                    return;
+                if (selectedModelChoice === 'both' && xgbVal !== null && lstmVal !== null) {
+                    li.innerHTML = `
+                        <span class="text-slate-500 dark:text-slate-400">${escapeHtml(p.x)}</span>
+                        <span class="flex items-center gap-3">
+                            <span class="text-amber-600 dark:text-amber-400 font-semibold">${fmtPrice(xgbVal)}</span>
+                            <span class="text-cyan-600 dark:text-cyan-400 font-semibold">${fmtPrice(lstmVal)}</span>
+                        </span>
+                    `;
+                } else {
+                    const v = Number(p.y);
+                    const pct = baseClose ? ((v - baseClose) / baseClose) * 100 : 0;
+                    const cls = pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                    li.innerHTML = `
+                        <span class="text-slate-500 dark:text-slate-400">${escapeHtml(p.x)}</span>
+                        <span class="flex items-center gap-2.5">
+                            <span class="font-semibold text-slate-900 dark:text-white">${fmtPrice(v)}</span>
+                            <span class="text-[11px] font-semibold ${cls}">${fmtSignedPct(pct)}</span>
+                        </span>
+                    `;
                 }
-
-                // Prefer server-provided assistant_text (pre-extracted); otherwise try common shapes
-                let assistantText = '';
-                if (json && json.result && json.assistant_text) {
-                    assistantText = json.assistant_text;
-                } else if (json && json.result) {
-                    const r = json.result;
-                    if (r.choices && r.choices.length) {
-                        const ch = r.choices[0];
-                        if (ch.message && typeof ch.message.content === 'string') assistantText = ch.message.content;
-                        else if (ch.text && typeof ch.text === 'string') assistantText = ch.text;
-                        else if (ch.delta && typeof ch.delta.content === 'string') assistantText = ch.delta.content;
-                        else if (ch.message && typeof ch.message === 'string') assistantText = ch.message;
-                    } else if (r.output && r.output.length) {
-                        assistantText = r.output.map(o => o.content || o.text || '').join('\n');
-                    }
-                }
-
-                if (!assistantText) {
-                    // fallback: pretty-print whole response (will be shown when nothing else found)
-                    assistantText = JSON.stringify(json.result || json, null, 2);
-                }
-
-                // Determine if server signaled Brave enrichment
-                const hasSources = Boolean(json && (json.brave_enriched || (json.sources_count && json.sources_count > 0) || json.has_sources));
-                appendMessage('assistant', assistantText, hasSources);
-            } catch (e) {
-                chatStatus.textContent = '';
-                appendMessage('assistant', 'Error: ' + (e && e.message ? e.message : e));
-            }
-        }
-
-        function initChatbot() {
-            chatWindow = document.getElementById('chatWindow');
-            chatStatus = document.getElementById('chatStatus');
-            chatInput = document.getElementById('chatInput');
-            sendChatBtn = document.getElementById('sendChatBtn');
-
-            if (sendChatBtn) {
-                sendChatBtn.addEventListener('click', sendChat);
-            }
-            if (chatInput) {
-                chatInput.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        sendChat();
-                    }
-                });
-                // Focus input when chatbot panel opens
-                chatInput.focus();
-            }
-        }
-
-        // Watch for chatbot tab activation
-        const chatbotBtn = document.getElementById('chatbotBtn');
-        if (chatbotBtn) {
-            chatbotBtn.addEventListener('click', function() {
-                setTimeout(initChatbot, 250);
+                predList.appendChild(li);
             });
+
+            predictResults.classList.remove('hidden');
+            if (clearPredictOverlayBtn) clearPredictOverlayBtn.classList.remove('hidden');
+
+            // Re-render chart with forecast curves overlaid
+            if (currentHistory.length) renderChart();
+        } catch (e) {
+            predictLoading.classList.add('hidden');
+            predictError.textContent = 'Prediction failed: ' + (e && e.message ? e.message : 'Unexpected error');
+            predictError.classList.remove('hidden');
+        }
+    }
+
+    if (runPredictActionBtn) {
+        runPredictActionBtn.addEventListener('click', () => runPrediction());
+    }
+
+    if (clearPredictOverlayBtn) {
+        clearPredictOverlayBtn.addEventListener('click', () => {
+            activePredictions = { xgb: null, lstm: null };
+            clearPredictOverlayBtn.classList.add('hidden');
+            if (currentHistory.length) renderChart();
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Company News Panel
+    // -------------------------------------------------------------------------
+    async function fetchCompanyNews() {
+        const newsLoadingEl = document.getElementById('newsLoading');
+        const newsListEl = document.getElementById('newsList');
+        if (!newsListEl) return;
+
+        newsLoadedOnce = true;
+        newsLoadingEl.classList.remove('hidden');
+        newsListEl.innerHTML = '';
+
+        try {
+            const resp = await fetch(`/api/company-news?symbol=${encodeURIComponent(symbol)}&company=${encodeURIComponent(cleanCompanyName || symbol)}`);
+            const json = await resp.json();
+            newsLoadingEl.classList.add('hidden');
+
+            if (json.articles && json.articles.length) {
+                json.articles.forEach(a => {
+                    const li = document.createElement('li');
+                    const title = a.title || 'Untitled headline';
+                    const source = a.source || 'Market News';
+                    const published = a.publishedAt || '';
+                    const desc = a.description || '';
+                    li.innerHTML = `
+                        <a href="${escapeHtml(a.url || '#')}" target="_blank" rel="noopener noreferrer"
+                           class="block rounded-xl p-3.5 border border-slate-200/70 dark:border-emerald-500/15 hover:border-emerald-500 transition-all group"
+                           style="background: var(--ss-bg-alt);">
+                            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
+                                <span class="font-semibold text-emerald-700 dark:text-emerald-400 truncate">${escapeHtml(source)}</span>
+                                <span class="ss-mono-nums shrink-0">${escapeHtml(published)}</span>
+                            </div>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 leading-snug transition-colors">
+                                ${escapeHtml(title)}
+                            </h3>
+                            ${desc ? `<p class="text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(desc)}</p>` : ''}
+                        </a>
+                    `;
+                    newsListEl.appendChild(li);
+                });
+            } else {
+                newsListEl.innerHTML = `
+                    <li class="rounded-xl p-6 text-center text-xs text-slate-500 dark:text-slate-400 border border-slate-200/70 dark:border-emerald-500/15" style="background: var(--ss-bg-alt);">
+                        No recent headlines matched ${escapeHtml(cleanCompanyName)}. Try refreshing or ask the AI Analyst tab for web-enriched updates.
+                    </li>
+                `;
+            }
+        } catch (e) {
+            newsLoadingEl.classList.add('hidden');
+            newsListEl.innerHTML = `
+                <li class="rounded-xl p-4 text-xs text-rose-600 dark:text-rose-400 border border-rose-500/25 bg-rose-500/5">
+                    Error fetching news: ${escapeHtml(e && e.message ? e.message : String(e))}
+                </li>
+            `;
+        }
+    }
+
+    const refreshNewsBtn = document.getElementById('refreshNewsBtn');
+    if (refreshNewsBtn) {
+        refreshNewsBtn.addEventListener('click', fetchCompanyNews);
+    }
+
+    // -------------------------------------------------------------------------
+    // AI Analyst Chat Panel (Connected to /api/chat)
+    // -------------------------------------------------------------------------
+    const chatWindow = document.getElementById('chatWindow');
+    const chatStatus = document.getElementById('chatStatus');
+    const chatInput = document.getElementById('chatInput');
+    const sendChatBtn = document.getElementById('sendChatBtn');
+
+    function appendMessage(role, text, hasSources = false) {
+        if (!chatWindow) return;
+        const row = document.createElement('div');
+        row.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'max-w-[88%]';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed break-words whitespace-pre-wrap';
+        bubble.textContent = text;
+
+        if (role === 'user') {
+            bubble.className += ' bg-emerald-600 text-white rounded-br-sm shadow-sm';
+        } else {
+            bubble.className += ' text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-emerald-500/20 rounded-bl-sm';
+            bubble.style.background = 'var(--ss-bg-alt)';
+        }
+
+        wrap.appendChild(bubble);
+
+        if (role !== 'user' && hasSources) {
+            const badge = document.createElement('div');
+            badge.className = 'text-[10px] text-emerald-700 dark:text-emerald-400 mt-1 ml-1 inline-flex items-center gap-1 font-medium';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Enriched with live web sources';
+            wrap.appendChild(badge);
+        }
+
+        row.appendChild(wrap);
+        chatWindow.appendChild(row);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function sendChat(overrideText) {
+        if (!chatInput || !chatWindow) return;
+        const text = (typeof overrideText === 'string' ? overrideText : chatInput.value).trim();
+        if (!text) return;
+
+        appendMessage('user', text);
+        chatHistory.push({ role: 'user', content: text });
+        chatInput.value = '';
+        chatStatus.textContent = 'Analyzing market context...';
+        if (sendChatBtn) sendChatBtn.disabled = true;
+
+        try {
+            const resp = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: 'gpt-5-mini',
+                    messages: chatHistory.slice(-8),
+                    company: cleanCompanyName,
+                    symbol: symbol,
+                    period: currentPeriod,
+                    referer: window.location.href,
+                    title: document.title
+                })
+            });
+
+            const json = await resp.json();
+            chatStatus.textContent = '';
+
+            if (!resp.ok) {
+                let msg = (json && (json.error || (json.result && json.result.error))) || `Server error (${resp.status})`;
+                if (typeof msg === 'object') {
+                    try { msg = JSON.stringify(msg, null, 2); } catch (e) { msg = String(msg); }
+                }
+                appendMessage('assistant', 'Error: ' + msg);
+                return;
+            }
+
+            let assistantText = '';
+            if (json && json.assistant_text) {
+                assistantText = json.assistant_text;
+            } else if (json && json.result) {
+                const r = json.result;
+                if (r.choices && r.choices.length) {
+                    const ch = r.choices[0];
+                    if (ch.message && typeof ch.message.content === 'string') assistantText = ch.message.content;
+                    else if (ch.text && typeof ch.text === 'string') assistantText = ch.text;
+                } else if (r.output && r.output.length) {
+                    assistantText = r.output.map(o => o.content || o.text || '').join('\n');
+                }
+            }
+
+            if (!assistantText) {
+                assistantText = 'No response returned from the AI Analyst.';
+            }
+
+            const hasSources = Boolean(json && (json.brave_enriched || (json.sources_count && json.sources_count > 0) || json.has_sources));
+            appendMessage('assistant', assistantText, hasSources);
+            chatHistory.push({ role: 'assistant', content: assistantText });
+        } catch (e) {
+            chatStatus.textContent = '';
+            appendMessage('assistant', 'Error: ' + (e && e.message ? e.message : String(e)));
+        } finally {
+            if (sendChatBtn) sendChatBtn.disabled = false;
+        }
+    }
+
+    if (sendChatBtn) {
+        sendChatBtn.addEventListener('click', () => sendChat());
+    }
+    if (chatInput) {
+        chatInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChat();
+            }
+        });
+    }
+    document.querySelectorAll('.chat-quick-prompt').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const prompt = btn.getAttribute('data-quick-prompt');
+            if (prompt) sendChat(prompt);
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // Initial Terminal Boot Sequence
+    // -------------------------------------------------------------------------
+    setActivePeriodBtn(currentPeriod);
+    syncModelButtons();
+    activateDockTab(canPredict ? 'predict' : 'news');
+
+    fetchAndRender(currentPeriod).then(() => {
+        // If AI prediction models are calibrated for this symbol, auto-run default XGBoost 7D forecast
+        if (canPredict) {
+            runPrediction();
         }
     });
-    </script>
+});
+</script>
 {% endblock %}

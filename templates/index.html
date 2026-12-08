@@ -1,1236 +1,1605 @@
 {% extends "base.html" %}
 
-{% block title %}StockSense{% endblock %}
+{% block title %}StockSense — AI Stock Analysis &amp; Market Intelligence{% endblock %}
 
 {% block styles %}
 <style>
-    /* Page theme helpers */
-    .market-top {
-        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
-        color: white;
-    }
-    .glass-effect { background: linear-gradient(135deg, rgba(27,37,72,0.95), rgba(47,36,96,0.92)); backdrop-filter: blur(10px); border:1px solid rgba(255,255,255,0.06); }
-    .glass-card { background: linear-gradient(135deg, rgba(31,41,76,0.95), rgba(51,40,100,0.92)); padding:1rem; border-radius:0.75rem; }
-    #stockSearch { background: linear-gradient(135deg, rgba(31,41,76,0.95), rgba(51,40,100,0.92)); color: #fff; }
-
-    /* Hero section */
-    .hero {
-        padding: 4rem 0 2rem 0;
-        background: linear-gradient(180deg, rgba(6,10,23,0.6), rgba(8,20,46,0.18));
-        position: relative;
-        overflow: hidden;
-    }
-    /* subtle decorative circles */
-    .hero::before, .hero::after{ content:''; position:absolute; border-radius:999px; filter:blur(48px); opacity:0.14; }
-    .hero::before{ width:380px; height:380px; right:-80px; top:-80px; background:linear-gradient(135deg,#06b6d4,#7c3aed);} 
-    .hero::after{ width:260px; height:260px; left:-60px; bottom:-60px; background:linear-gradient(135deg,#22c55e,#06b6d4);} 
-
-    .hero .hero-inner{ display:grid; grid-template-columns: 1fr; gap:1.25rem; align-items:center; text-align:left; }
-    @media(min-width:900px){ .hero .hero-inner{ grid-template-columns: 1fr 460px; } }
-
-    .hero .hero-title {
-        font-size: clamp(1.6rem, 4vw, 3.25rem);
-        font-weight: 800;
-        line-height:1.02;
-        background: linear-gradient(90deg,#7ef9d3,#00d4b6,#7c3aed);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        margin-bottom: 0.5rem;
-    }
-    .hero .hero-sub { color: #cfe9e6; opacity: 0.95; margin-bottom: 1rem; font-size:1rem; }
-    .hero .cta { display:inline-block; margin:0 .5rem .5rem 0; padding: .6rem 1rem; border-radius: 999px; font-weight:700; }
-    .cta-primary { background: linear-gradient(90deg,#00ff88,#00b39f); color:#042022; box-shadow:0 12px 34px rgba(12,178,122,0.08); }
-    .cta-outline { border:2px solid rgba(255,255,255,0.06); color:#e6fbf6; background:transparent; }
-
-    /* right illustration panel */
-    .hero-illustration{ background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:1rem; border:1px solid rgba(255,255,255,0.04); box-shadow: 0 10px 30px rgba(2,6,23,0.6); }
-    .market-card { background: linear-gradient(180deg, rgba(8,14,32,0.6), rgba(14,20,44,0.48)); padding:1rem; border-radius:10px; color:#dffbf0; }
-    .market-mini { display:flex; gap:.6rem; align-items:center; justify-content:space-between; }
-
-
-    /* Quick features/cards */
-    .feature-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:1rem; margin-top:2rem; }
-    .feature-card { padding:1.25rem; border-radius:12px; transition: transform .18s ease, box-shadow .18s ease; transform-origin:center; }
-    .feature-card:hover { transform: translateY(-8px) scale(1.01); box-shadow: 0 18px 40px rgba(2,6,23,0.6); }
-    .feature-card .icon { width:40px; height:40px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; margin-right:.75rem; }
-
-    /* Reveal on scroll */
-    .reveal { opacity:0; transform: translateY(12px); transition: opacity .6s ease, transform .6s ease; }
-    .reveal.visible { opacity:1; transform: translateY(0); }
-
-    /* Tilt card (subtle 3d) */
-    .tilt-card { will-change: transform; transition: transform .12s ease; }
-
-    @media (max-width:640px) {
-        .hero .hero-title { font-size:1.8rem; }
-        .hero { padding:2rem 0; }
-    }
-
-    /* Suggestion dropdown scrollbar styling */
+    /* Search autocomplete scrollbar */
     .stock-suggestions {
         scrollbar-width: thin;
-        scrollbar-color: rgba(16,185,129,0.9) rgba(15,23,42,0.8);
-        max-height: 240px;
-        overflow-y: scroll;
+        scrollbar-color: rgba(16, 185, 129, 0.6) transparent;
+        max-height: 300px;
+        overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior: contain;
-        pointer-events: auto;
     }
-    .stock-suggestions::-webkit-scrollbar { width: 10px; height: 10px; }
-    .stock-suggestions::-webkit-scrollbar-track { background: transparent; border-radius: 8px; }
+    .stock-suggestions::-webkit-scrollbar { width: 6px; }
+    .stock-suggestions::-webkit-scrollbar-track { background: transparent; }
     .stock-suggestions::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, #10B981, #059669);
-        border-radius: 8px;
-        border: 2px solid rgba(15,23,42,0.7);
-        min-height: 28px;
+        background: rgba(16, 185, 129, 0.55);
+        border-radius: 9999px;
     }
-    .stock-suggestions::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#059669,#047857); }
+    .stock-suggestions::-webkit-scrollbar-thumb:hover {
+        background: rgba(16, 185, 129, 0.85);
+    }
 
-    /* Search icon button inside input */
-    .search-icon-btn {
-        width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center;
-        background: rgba(255,255,255,0.02); border-radius:999px; border:1px solid rgba(255,255,255,0.04);
-        backdrop-filter: blur(6px);
+    /* Progressive scroll reveal */
+    .reveal {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .search-icon-btn svg { width:18px; height:18px; }
-    .search-icon-btn:focus { outline: none; box-shadow: 0 0 0 3px rgba(16,185,129,0.12); }
+    .js-reveal-ready .reveal:not(.visible) {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    .js-reveal-ready .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .js-reveal-ready .reveal:not(.visible) {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Subtle emerald grid backdrop for hero */
+    .ss-hero-grid {
+        background-size: 32px 32px;
+        background-image:
+            linear-gradient(to right, rgba(16, 185, 129, 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
+    }
+    html:not(.dark) .ss-hero-grid {
+        background-image:
+            linear-gradient(to right, rgba(5, 150, 105, 0.06) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(5, 150, 105, 0.06) 1px, transparent 1px);
+    }
+
+    /* Scoped 3D-tilt Dual-Engine Pulse Card (does not override global .ss-card) */
+    .ss-tilt-wrap {
+        perspective: 1100px;
+    }
+    .ss-pulse-card {
+        transform-style: preserve-3d;
+        will-change: transform;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ss-pulse-card { transition: none; transform: none !important; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
-    <!-- Market indices bar (kept per-page) -->
-    <div class="market-top py-2">
-        <div class="container mx-auto flex justify-around text-sm">
-            <span>NIFTY: <span class="text-green-400">18,500 (+0.5%)</span></span>
-            <span>SENSEX: <span class="text-green-400">62,300 (+0.4%)</span></span>
-            <span>NSE: <span class="text-red-400">-0.2%</span></span>
-            <span>BSE: <span class="text-green-400">+0.3%</span></span>
-        </div>
-    </div>
+<!-- ================= AUTH-REQUIRED MODAL OVERLAY ================= -->
+<div id="authOverlayIndex" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="authOverlayIndexTitle"
+         class="ss-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-emerald-500/30 p-6 sm:p-8 max-w-md w-full text-center shadow-2xl relative">
+        <button type="button" onclick="closeAuthOverlayIndex()" aria-label="Close dialog"
+                class="absolute top-4 right-4 w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
 
-    <!-- Auth-required overlay (shown when not signed in) -->
-    <div id="authOverlayIndex" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div role="dialog" aria-modal="true" aria-labelledby="authOverlayIndexTitle"
-             class="bg-gradient-to-br from-black/90 via-gray-900/95 to-black/90 rounded-3xl border border-green-800/40 p-6 max-w-lg w-full mx-4 text-center shadow-2xl">
-            <h2 id="authOverlayIndexTitle" class="text-2xl font-bold text-green-400 mb-2">Please Sign In</h2>
-            <p class="text-green-200 text-sm mb-6">You must be signed in to view company details. Sign in to access full features.</p>
-            <div class="flex items-center justify-center gap-4">
-                <a id="authOverlayIndexSignIn" href="/login" class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-full font-medium shadow">Sign In</a>
-                <button onclick="closeAuthOverlayIndex()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-green-700 text-green-200 hover:bg-green-900/20">Close</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Search box -->
-    <!-- Hero -->
-    <section class="hero" aria-label="Main hero">
-        <div class="container mx-auto px-4">
-            <div class="hero-inner">
-                <div>
-                    <h1 class="hero-title">Invest with clarity. Trade with confidence.</h1>
-                    <p class="hero-sub">Real-time market insights, curated lists, and actionable predictions — designed for Indian markets and global context.</p>
-
-                    <div class="mb-6">
-                        <a href="{{ url_for('login') }}" class="cta cta-primary" role="button">Get Started</a>
-                        <a href="{{ url_for('predict') }}" class="cta cta-outline" role="button">Try Predict</a>
-                    </div>
-
-                    <!-- Search bar: user can type company name or symbol -->
-                    <div class="relative max-w-md mt-4">
-                        <input id="stockSearch" type="search" placeholder="Search stocks, e.g. Reliance or TCS" aria-label="Search stocks"
-                            class="w-full px-4 pr-12 py-3 rounded-full bg-gradient-to-r from-gray-800 to-gray-900 text-white placeholder-gray-400 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-green-400" />
-                        <button type="button" aria-hidden="true" class="search-icon-btn absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 opacity-80">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.9 14.32a8 8 0 111.414-1.414l4.093 4.093a1 1 0 01-1.414 1.414l-4.093-4.093zM8 14a6 6 0 100-12 6 6 0 000 12z" clip-rule="evenodd"/></svg>
-                        </button>
-                    </div>
-
-                    
-
-                    <div class="feature-grid mt-6 max-w-3xl">
-                        <div class="feature-card glass-effect reveal tilt-card p-4 flex items-center">
-                            <div class="icon bg-gradient-to-r from-green-400 to-emerald-400 text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h4l3 8 4-16 3 8h4"/></svg></div>
-                            <div>
-                                <div class="text-white font-semibold">Live Market Movers</div>
-                                <div class="text-sm text-gray-300">Top gainers, losers and trending stocks.</div>
-                            </div>
-                           
-                        </div>
-                        <div class="feature-card glass-effect reveal tilt-card p-4 flex items-center">
-                            <div class="icon bg-gradient-to-r from-indigo-400 to-blue-500 text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c.88 0 2 .5 2 2s-1.12 2-2 2-2-.5-2-2 .88-2 2-2z"/></svg></div>
-                            <div>
-                                <div class="text-white font-semibold">News & Research</div>
-                                <div class="text-sm text-gray-300">Curated articles from trusted sources.</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <aside class="hero-illustration" aria-hidden="true">
-    <div class="market-card bg-gradient-to-br from-black via-gray-900 to-black 
-                border border-green-800/40 
-                rounded-xl p-0 shadow-xl 
-                hover:shadow-green-700/30 transition-all duration-300 overflow-hidden">    
-
-        <!-- Large attractive hero image -->
-        <div class="relative h-60 md:h-90 lg:h-[300px] w-full">
-               <img src="{{ url_for('static', filename='graph.png') }}"
-                 alt="Market overview"
-                 class="w-full h-full object-cover object-center opacity-95 transition-transform duration-700 hover:scale-105">
-
-            <!-- Gradient overlay -->
-            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10"></div>
-
-            <!-- Overlay content -->
-            <div class="absolute left-6 bottom-6 text-left text-white max-w-xs">
-                <h3 class="text-xl md:text-3xl font-extrabold text-green-300">Live market insights</h3>
-                <p class="text-sm md:text-base text-gray-200 mt-2">Fast, visual summaries of market movers and AI-driven predictions.</p>
-                </div>
+        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 text-emerald-600 dark:text-emerald-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
         </div>
 
-    </div>
-</aside>
+        <h2 id="authOverlayIndexTitle" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2">Sign In Required</h2>
+        <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+            Sign in to your StockSense account to unlock deep company analytics, interactive historical charts, and XGBoost / LSTM price forecasts.
+        </p>
 
-            </div>
-        </div>
-    </section>
-    <!-- ================= TOP GAINERS ================= -->
-<div class="container mx-auto px-4 py-10">
-    <div class="glass-effect rounded-lg p-8">
-        <h2 class="text-2xl font-bold text-green-400 mb-6 text-center">
-            🔼 Top 10 Gainers
-        </h2>
-
-        <div class="relative overflow-hidden">
-            <div id="gainersTrack"
-                 class="flex gap-4 transition-transform duration-700 ease-in-out">
-
-                <!-- Gainers Cards (from top_gainers.html) -->
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Shriram Finance Ltd</h3>
-                    <p class="text-gray-300 text-sm">₹875.45</p>
-                    <p class="text-green-400 font-bold">+2.07%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">State Bank of India Ltd</h3>
-                    <p class="text-gray-300 text-sm">₹978.50</p>
-                    <p class="text-green-400 font-bold">+1.58%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Hindalco Industries Ltd</h3>
-                    <p class="text-gray-300 text-sm">₹848.00</p>
-                    <p class="text-green-400 font-bold">+1.30%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Eicher Motors Ltd</h3>
-                    <p class="text-gray-300 text-sm">₹7,143.00</p>
-                    <p class="text-green-400 font-bold">+1.15%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Tata Consumer Products Ltd</h3>
-                    <p class="text-gray-300 text-sm">₹1,180.00</p>
-                    <p class="text-green-400 font-bold">+0.86%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Larsen & Toubro Ltd</h3>
-                    <p class="text-gray-300 text-sm">₹3,695.20</p>
-                    <p class="text-green-400 font-bold">+0.74%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Power Grid Corporation</h3>
-                    <p class="text-gray-300 text-sm">₹328.60</p>
-                    <p class="text-green-400 font-bold">+0.62%</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="mt-6 text-center">
-            <a href="{{ url_for('top_gainers_page') }}" class="inline-block px-6 py-2 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 text-black font-semibold hover:scale-105 transition">
-                See More Companies →
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a id="authOverlayIndexSignIn" href="{{ url_for('login') }}"
+               class="ss-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-sm text-white transition">
+                <span>Sign In to Continue</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
             </a>
-        </div>
-    </div>
-</div>
-
-<!-- ================= TOP LOSERS ================= -->
-<div class="container mx-auto px-4 py-10">
-    <div class="glass-effect rounded-lg p-8">
-        <h2 class="text-2xl font-bold text-red-400 mb-6 text-center">
-            🔽 Top 10 Losers
-        </h2>
-
-        <div class="relative overflow-hidden">
-            <div id="losersTrack"
-                 class="flex gap-4 transition-transform duration-700 ease-in-out">
-
-                <!-- Losers Cards (updated from top_losers.html) -->
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Axis Bank</h3>
-                    <p class="text-gray-300 text-sm">₹1,085.40</p>
-                    <p class="text-red-400 font-bold">-2.95%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">HDFC Life</h3>
-                    <p class="text-gray-300 text-sm">₹612.80</p>
-                    <p class="text-red-400 font-bold">-2.60%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Adani Enterprises</h3>
-                    <p class="text-gray-300 text-sm">₹2,840.20</p>
-                    <p class="text-red-400 font-bold">-2.45%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Tata Steel</h3>
-                    <p class="text-gray-300 text-sm">₹141.10</p>
-                    <p class="text-red-400 font-bold">-2.20%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Coal India</h3>
-                    <p class="text-gray-300 text-sm">₹372.90</p>
-                    <p class="text-red-400 font-bold">-1.95%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">ONGC</h3>
-                    <p class="text-gray-300 text-sm">₹248.60</p>
-                    <p class="text-red-400 font-bold">-1.80%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">JSW Steel</h3>
-                    <p class="text-gray-300 text-sm">₹852.40</p>
-                    <p class="text-red-400 font-bold">-1.55%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">Power Grid</h3>
-                    <p class="text-gray-300 text-sm">₹288.70</p>
-                    <p class="text-red-400 font-bold">-1.30%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">INTC</h3>
-                    <p class="text-gray-300 text-sm">Intel Corporation</p>
-                    <p class="text-red-400 font-bold">-3.10%</p>
-                </div>
-
-                <div class="glass-card min-w-[23%] p-4">
-                    <h3 class="text-white font-semibold">PYPL</h3>
-                    <p class="text-gray-300 text-sm">PayPal Holdings</p>
-                    <p class="text-red-400 font-bold">-2.75%</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="mt-6 text-center">
-            <a href="{{ url_for('top_losers_page') }}" class="inline-block px-6 py-2 rounded-full bg-gradient-to-r from-red-400 to-rose-500 text-black font-semibold hover:scale-105 transition">
-                See More Companies →
-            </a>
+            <button type="button" onclick="closeAuthOverlayIndex()"
+                    class="ss-btn-secondary w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium transition">
+                Cancel
             </button>
         </div>
     </div>
 </div>
-<script>
-    function scrollLeft(trackId) {
-        const track = document.getElementById(trackId);
-        let index = 0;
-        const visible = 4;
-        const total = track.children.length;
-        const cardWidth = track.children[0].offsetWidth + 16;
 
-        setInterval(() => {
-            index++;
-            if (index > total - visible) {
-                index = 0;
-                track.style.transition = "none";
-                track.style.transform = "translateX(0)";
-                setTimeout(() => {
-                    track.style.transition = "transform 0.7s ease-in-out";
-                }, 50);
-            } else {
-                track.style.transform = `translateX(-${index * cardWidth}px)`;
-            }
-        }, 2500);
-    }
+<!-- ================= WELCOME POPUP MODAL (show_popup) ================= -->
+<div id="welcomeModal" data-source="index"
+     class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle"
+         class="ss-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-emerald-500/30 rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative">
+        <button type="button" onclick="closeWelcomeModal()" aria-label="Close welcome dialog"
+                class="absolute top-4 right-4 w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            ✕
+        </button>
 
-    function scrollRight(trackId) {
-        const track = document.getElementById(trackId);
-        const visible = 4;
-        const total = track.children.length;
-        const cardWidth = track.children[0].offsetWidth + 16;
-        let index = total - visible;
+        <div class="text-center space-y-4">
+            <img src="{{ url_for('static', filename='logo.png') }}"
+                 alt="StockSense"
+                 onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/default-stock.webp') }}';"
+                 class="w-16 h-16 mx-auto rounded-2xl shadow-md border border-emerald-500/30 object-cover">
 
-        track.style.transform = `translateX(-${index * cardWidth}px)`;
-
-        setInterval(() => {
-            index--;
-            if (index < 0) {
-                index = total - visible;
-                track.style.transition = "none";
-                track.style.transform = `translateX(-${index * cardWidth}px)`;
-                setTimeout(() => {
-                    track.style.transition = "transform 0.7s ease-in-out";
-                }, 50);
-            } else {
-                track.style.transform = `translateX(-${index * cardWidth}px)`;
-            }
-        }, 2500);
-    }
-
-    // Gainers → Right to Left
-    scrollLeft("gainersTrack");
-
-    // Losers → Left to Right
-    scrollRight("losersTrack");
-</script>
-<!-- Market Insights -->
-<div class="container mx-auto px-4 py-16">
-    <div class="glass-effect rounded-lg p-10">
-        <h2 class="text-3xl font-bold text-white mb-8 text-center">
-            Market Insights
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-            <div class="glass-card p-6">
-                <h3 class="text-xl font-semibold text-green-400 mb-2">
-                    Market Trend
-                </h3>
-                <p class="text-gray-300">
-                    Bullish momentum observed in broader indices
-                </p>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                <span>Session Active</span>
             </div>
 
-            <div class="glass-card p-6">
-                <h3 class="text-xl font-semibold text-blue-400 mb-2">
-                    Strong Sectors
-                </h3>
-                <p class="text-gray-300">
-                    IT, Banking, and Infrastructure sectors outperforming
-                </p>
-            </div>
+            <h2 id="welcomeModalTitle" class="text-2xl font-extrabold text-slate-900 dark:text-white">
+                Welcome to StockSense
+            </h2>
 
-            <div class="glass-card p-6">
-                <h3 class="text-xl font-semibold text-yellow-400 mb-2">
-                    Volatility Index
-                </h3>
-                <p class="text-gray-300">
-                    Moderate volatility indicates stable trading conditions
-                </p>
+            <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
+                Explore NSE, BSE &amp; global equities, track market movers, read financial news, and run AI-powered price predictions — all in one workspace.
+            </p>
+
+            <p class="text-slate-500 dark:text-slate-400 text-xs font-mono">
+                Educational &amp; Research Platform · ML Forecasting Suite
+            </p>
+
+            <div class="pt-2">
+                <button type="button" onclick="closeWelcomeModal()"
+                        class="ss-btn-primary w-full inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-semibold text-sm transition">
+                    <span>Explore StockSense</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                </button>
             </div>
         </div>
     </div>
 </div>
-<!-- Prediction Highlights -->
-<div class="container mx-auto px-4 py-16">
-    <div class="glass-effect rounded-lg p-10">
-        <h2 class="text-3xl font-bold text-white mb-8 text-center">
-            Prediction Highlights
-        </h2>
 
-        <div class="space-y-6 max-w-3xl mx-auto">
-            <div class="glass-card flex justify-between items-center">
-                <div>
-                    <h3 class="text-white font-semibold">TCS</h3>
-                    <p class="text-gray-300 text-sm">
-                        Next Day Prediction
-                    </p>
+<!-- ================= HERO SECTION ================= -->
+<section class="relative overflow-hidden ss-hero-grid border-b border-slate-200/70 dark:border-slate-800/80" aria-label="Main hero">
+    <!-- Ambient emerald glow accents -->
+    <div class="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-teal-500/10 dark:bg-emerald-600/10 blur-3xl"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+            <!-- Left Column: Brand Messaging, Stock Search & Primary CTAs -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-600/20 dark:border-emerald-400/25 text-emerald-800 dark:text-emerald-300 text-xs font-semibold tracking-wide">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>StockSense · AI Equity Research &amp; Forecasting</span>
                 </div>
-                <div class="text-green-400 font-bold">
-                    BUY · 78% Confidence
+
+                <h1 class="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
+                    Invest with clarity.<br class="hidden sm:inline" />
+                    <span class="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
+                        Trade with confidence.
+                    </span>
+                </h1>
+
+                <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                    Search NSE &amp; NASDAQ equities, run dual-engine <span class="font-semibold text-slate-800 dark:text-slate-100">XGBoost &amp; LSTM</span> price forecasts, explore curated financial news, and consult our AI stock assistant — all in one fast terminal.
+                </p>
+
+                <!-- Prominent Stock Search Bar with Keyboard/Mouse Autocomplete -->
+                <div class="max-w-xl pt-1">
+                    <div id="stockSearchContainer" class="relative">
+                        <div class="relative flex items-center">
+                            <span class="pointer-events-none absolute left-4 text-slate-400 dark:text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                                </svg>
+                            </span>
+                            <input id="stockSearch"
+                                   type="search"
+                                   autocomplete="off"
+                                   role="combobox"
+                                   aria-expanded="false"
+                                   aria-controls="stockSuggestions"
+                                   aria-autocomplete="list"
+                                   placeholder="Search stocks by name or ticker (e.g. Reliance, TCS, AAPL)..."
+                                   aria-label="Search stocks"
+                                   class="ss-input w-full pl-12 pr-24 py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-900/95 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-700/90 shadow-md shadow-slate-900/5 dark:shadow-black/30 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-sm sm:text-base transition" />
+                            <div class="absolute right-2.5 flex items-center gap-1.5">
+                                <kbd class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md" title="Press / to focus search">/</kbd>
+                                <button type="button" id="stockSearchBtn" aria-label="Search stock"
+                                        class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 inline-flex items-center justify-center shadow-sm transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Autocomplete Dropdown -->
+                        <div id="stockSuggestions"
+                             role="listbox"
+                             class="stock-suggestions hidden absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/90 shadow-2xl shadow-slate-900/15 dark:shadow-black/70 divide-y divide-slate-100 dark:divide-slate-800/80">
+                        </div>
+                    </div>
+
+                    <!-- Quick Popular Ticker Shortcuts (no prices) -->
+                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="text-slate-500 dark:text-slate-400 font-medium">Quick lookup:</span>
+                        <button type="button" onclick="navigateToStock('Tata Consultancy Services', 'TCS.NS')"
+                                class="px-2.5 py-1 rounded-lg font-mono font-medium bg-slate-100 hover:bg-emerald-500/15 text-slate-700 hover:text-emerald-700 dark:bg-slate-800/90 dark:hover:bg-emerald-500/20 dark:text-slate-300 dark:hover:text-emerald-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                            TCS
+                        </button>
+                        <button type="button" onclick="navigateToStock('Reliance Industries', 'RELIANCE.NS')"
+                                class="px-2.5 py-1 rounded-lg font-mono font-medium bg-slate-100 hover:bg-emerald-500/15 text-slate-700 hover:text-emerald-700 dark:bg-slate-800/90 dark:hover:bg-emerald-500/20 dark:text-slate-300 dark:hover:text-emerald-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                            RELIANCE
+                        </button>
+                        <button type="button" onclick="navigateToStock('HDFC Bank', 'HDFCBANK.NS')"
+                                class="px-2.5 py-1 rounded-lg font-mono font-medium bg-slate-100 hover:bg-emerald-500/15 text-slate-700 hover:text-emerald-700 dark:bg-slate-800/90 dark:hover:bg-emerald-500/20 dark:text-slate-300 dark:hover:text-emerald-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                            HDFCBANK
+                        </button>
+                        <button type="button" onclick="navigateToStock('Infosys', 'INFY.NS')"
+                                class="px-2.5 py-1 rounded-lg font-mono font-medium bg-slate-100 hover:bg-emerald-500/15 text-slate-700 hover:text-emerald-700 dark:bg-slate-800/90 dark:hover:bg-emerald-500/20 dark:text-slate-300 dark:hover:text-emerald-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                            INFY
+                        </button>
+                        <button type="button" onclick="navigateToStock('State Bank of India', 'SBIN.NS')"
+                                class="px-2.5 py-1 rounded-lg font-mono font-medium bg-slate-100 hover:bg-emerald-500/15 text-slate-700 hover:text-emerald-700 dark:bg-slate-800/90 dark:hover:bg-emerald-500/20 dark:text-slate-300 dark:hover:text-emerald-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                            SBIN
+                        </button>
+                        <button type="button" onclick="navigateToStock('Apple Inc.', 'AAPL')"
+                                class="px-2.5 py-1 rounded-lg font-mono font-medium bg-slate-100 hover:bg-emerald-500/15 text-slate-700 hover:text-emerald-700 dark:bg-slate-800/90 dark:hover:bg-emerald-500/20 dark:text-slate-300 dark:hover:text-emerald-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                            AAPL
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Primary & Secondary Action CTAs -->
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    {% if 'user_email' in session or 'username' in session %}
+                        <a href="{{ url_for('predict') }}"
+                           class="ss-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                            <span>Launch AI Predictor</span>
+                        </a>
+                        <a href="{{ url_for('dashboard') }}"
+                           class="ss-btn-secondary inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition">
+                            <span>Open Dashboard</span>
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}"
+                           class="ss-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm transition">
+                            <span>Get Started</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                        </a>
+                        <a href="{{ url_for('predict') }}"
+                           class="ss-btn-secondary inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition">
+                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                            <span>Try Predict</span>
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('chatbot') }}"
+                       class="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-slate-700 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-medium text-sm transition">
+                        <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                        <span>AI Chatbot</span>
+                    </a>
                 </div>
             </div>
 
-            <div class="glass-card flex justify-between items-center">
-                <div>
-                    <h3 class="text-white font-semibold">INFY</h3>
-                    <p class="text-gray-300 text-sm">
-                        Short Term Outlook
-                    </p>
-                </div>
-                <div class="text-yellow-400 font-bold">
-                    HOLD · 71% Confidence
-                </div>
-            </div>
+            <!-- Right Column: 4-Act Dual-Engine Forecast Visualizer -->
+            <aside class="lg:col-span-5" aria-label="Dual-Engine AI Forecast Visualizer">
+                <div class="ss-tilt-wrap relative py-2">
+                    <!-- Soft ambient emerald-teal glow behind card -->
+                    <div class="pointer-events-none absolute -inset-2 rounded-3xl bg-gradient-to-tr from-emerald-500/18 via-teal-400/10 to-amber-400/8 dark:from-emerald-500/22 dark:via-teal-400/12 dark:to-amber-400/6 blur-2xl"></div>
 
-            <div class="glass-card flex justify-between items-center">
-                <div>
-                    <h3 class="text-white font-semibold">YESBANK</h3>
-                    <p class="text-gray-300 text-sm">
-                        Risk Alert
-                    </p>
+                    <div id="dualEngineCard"
+                         class="ss-pulse-card relative rounded-2xl bg-white/95 dark:bg-[#08150f]/95 border border-slate-200/90 dark:border-emerald-500/20 shadow-2xl shadow-slate-900/10 dark:shadow-black/65 backdrop-blur-xl overflow-hidden select-none">
+
+                        <!-- Dynamic Specular Light Sheen Overlay -->
+                        <div id="tiltSheen" class="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300"></div>
+
+                        <!-- Top Bar -->
+                        <div class="relative z-10 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200/80 dark:border-emerald-500/15 bg-slate-50/80 dark:bg-[#0a1b13]/90">
+                            <div class="inline-flex items-center gap-2 text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                                <span class="relative flex h-2 w-2">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                </span>
+                                <span>Live Market Pulse</span>
+                            </div>
+
+                            <button type="button" id="dualEngineReplayBtn"
+                                    title="Click to generate a new scenario & replay"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium text-slate-600 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-300 bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-emerald-500/20 hover:border-emerald-500/40 transition">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                <span>Replay</span>
+                            </button>
+                        </div>
+
+                        <!-- High-DPI 4-Act Canvas Stage + Hairline Phase Progress Bar -->
+                        <div id="dualEngineStage" class="relative z-10 h-[300px] sm:h-[335px] w-full">
+                            <canvas id="dualEngineCanvas"
+                                    class="w-full h-full block cursor-pointer"
+                                    title="Click anywhere to re-seed & replay forecast"
+                                    aria-label="4-Act Dual-Engine AI Forecast Visualizer showing candlestick scan, Monte Carlo fan, XGBoost and LSTM convergence, and 7D Consensus target"></canvas>
+
+                            <!-- Hairline Animated Phase Progress Bar -->
+                            <div class="pointer-events-none absolute left-0 right-0 bottom-0 h-[2px] bg-slate-200/70 dark:bg-emerald-950/80 overflow-hidden">
+                                <div id="dualEngineProgressBar" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400"></div>
+                            </div>
+                        </div>
+
+                        <!-- Compact Legend & Active Phase Bar -->
+                        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-slate-200/80 dark:border-emerald-500/15 bg-slate-50/75 dark:bg-[#06100b]/90 text-[11px] font-mono">
+                            <div class="flex items-center gap-3.5 text-slate-600 dark:text-slate-300">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-300"></span>
+                                    <span>XGBoost</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-400"></span>
+                                    <span>LSTM</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                                    <span>Consensus</span>
+                                </span>
+                            </div>
+
+                            <span id="dualEngineActLabel" class="text-[10px] uppercase tracking-wider text-emerald-700/85 dark:text-emerald-400/85">
+                                01 · Scanning
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                <div class="text-red-400 font-bold">
-                    SELL · 74% Confidence
-                </div>
-            </div>
+            </aside>
+
         </div>
     </div>
-</div>
-<!-- Why StockSense -->
-<div class="container mx-auto px-4 py-16">
-    <div class="glass-effect rounded-lg p-12">
-        <h2 class="text-3xl font-bold text-white mb-12 text-center">
-            Why Choose StockSense?
-        </h2>
+</section>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div class="glass-card p-6 text-center">
-                <h3 class="text-lg font-bold text-blue-400 mb-2">
-                    ML-Based Predictions
-                </h3>
-                <p class="text-gray-300 text-sm">
-                    Forecasts powered by trained machine learning models
-                </p>
-            </div>
-
-            <div class="glass-card p-6 text-center">
-                <h3 class="text-lg font-bold text-green-400 mb-2">
-                    Indian Market Focus
-                </h3>
-                <p class="text-gray-300 text-sm">
-                    Designed specifically for NSE & BSE stocks
-                </p>
-            </div>
-
-            <div class="glass-card p-6 text-center">
-                <h3 class="text-lg font-bold text-purple-400 mb-2">
-                    Beginner Friendly
-                </h3>
-                <p class="text-gray-300 text-sm">
-                    Simple insights for students and new investors
-                </p>
-            </div>
-
-            <div class="glass-card p-6 text-center">
-                <h3 class="text-lg font-bold text-yellow-400 mb-2">
-                    Data Driven
-                </h3>
-                <p class="text-gray-300 text-sm">
-                    Decisions backed by historical and technical data
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- How It Works -->
-<div class="container mx-auto px-4 py-16">
-    <div class="glass-effect rounded-lg p-12">
-        <h2 class="text-3xl font-bold text-white mb-12 text-center">
-            How StockSense Works
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 text-center">
-            <div class="glass-card p-6">
-                <h3 class="text-blue-400 font-bold mb-2">Step 1</h3>
-                <p class="text-gray-300">
-                    User selects a stock
-                </p>
-            </div>
-
-            <div class="glass-card p-6">
-                <h3 class="text-blue-400 font-bold mb-2">Step 2</h3>
-                <p class="text-gray-300">
-                    Historical market data is processed
-                </p>
-            </div>
-
-            <div class="glass-card p-6">
-                <h3 class="text-blue-400 font-bold mb-2">Step 3</h3>
-                <p class="text-gray-300">
-                    ML model predicts future trend
-                </p>
-            </div>
-
-            <div class="glass-card p-6">
-                <h3 class="text-blue-400 font-bold mb-2">Step 4</h3>
-                <p class="text-gray-300">
-                    Actionable insights are displayed
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- Disclaimer -->
-<div class="container mx-auto px-4 py-12">
-    <div class="glass-effect rounded-lg p-8">
-        <p class="text-center text-gray-400 text-sm leading-relaxed">
-            Disclaimer: StockSense is an educational and research-based platform.
-            The predictions and insights shown are not financial advice.
-            Users should conduct their own research before making investment decisions.
+<!-- ================= PLATFORM CAPABILITIES ================= -->
+<section id="about-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 scroll-mt-20 reveal" aria-label="Platform capabilities">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Platform Capabilities</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Why Choose StockSense?</h2>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-2">
+            Built to combine quantitative machine learning models with intuitive equity research for Indian and global investors.
         </p>
     </div>
-</div>
 
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <a href="{{ url_for('predict') }}"
+           class="ss-card rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 p-6 shadow-sm transition group block">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4 group-hover:scale-105 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">XGBoost &amp; LSTM Forecasting</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Compare gradient-boosted trees and deep LSTM neural networks side by side on NSE flagship equities.
+            </p>
+        </a>
+
+        <div class="ss-card rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 p-6 shadow-sm transition flex flex-col justify-between">
+            <div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5">Real-Time Market Movers</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Inspect dedicated Gainers &amp; Losers screeners for Indian NSE and global stocks.
+                </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-3 text-xs font-semibold">
+                <a href="{{ url_for('top_gainers') }}" class="text-emerald-700 dark:text-emerald-400 hover:underline">Top Gainers →</a>
+                <a href="{{ url_for('top_losers') }}" class="text-rose-600 dark:text-rose-400 hover:underline">Top Losers →</a>
+            </div>
+        </div>
+
+        <a href="{{ url_for('news') }}"
+           class="ss-card rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 p-6 shadow-sm transition group block">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4 group-hover:scale-105 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">Financial Newsroom</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Read curated Indian and global market stories filtered from trusted financial publications.
+            </p>
+        </a>
+
+        <a href="{{ url_for('chatbot') }}"
+           class="ss-card rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 p-6 shadow-sm transition group block">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4 group-hover:scale-105 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">AI Stock Assistant</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Ask natural-language equity questions enriched with web search and company context.
+            </p>
+        </a>
+    </div>
+</section>
+
+<!-- ================= HOW STOCKSENSE WORKS (4-STEP PIPELINE) ================= -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 reveal" aria-label="How StockSense works">
+    <div class="ss-card rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-10 shadow-sm">
+        <div class="text-center max-w-xl mx-auto mb-8">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Workflow</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">How StockSense Works</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/80 dark:border-slate-700/70">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 mb-3">STEP 01</span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Select an Equity</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Search NSE &amp; NASDAQ symbols directly from the homepage or Predictor directory.
+                </p>
+            </div>
+
+            <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/80 dark:border-slate-700/70">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 mb-3">STEP 02</span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Analyze History</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Inspect historical price series, moving averages, and technical indicators on demand.
+                </p>
+            </div>
+
+            <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/80 dark:border-slate-700/70">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 mb-3">STEP 03</span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Run ML Forecast</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Generate multi-day projections with trained XGBoost and LSTM deep learning models.
+                </p>
+            </div>
+
+            <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/80 dark:border-slate-700/70">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 mb-3">STEP 04</span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Research &amp; Decide</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Combine forecast charts with financial news and AI Assistant answers for full context.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= DISCLAIMER ================= -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14" aria-label="Disclaimer">
+    <div class="rounded-2xl bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <strong class="font-semibold text-slate-800 dark:text-slate-200">Disclaimer:</strong>
+            StockSense is an educational and research-focused analytics platform. Machine learning forecasts and market insights do not constitute financial or investment advice. Always conduct independent due diligence before trading.
+        </p>
+        <div class="flex items-center gap-4 shrink-0 text-xs font-semibold">
+            <a href="{{ url_for('about') }}" class="text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline">About</a>
+            <a href="{{ url_for('faq') }}" class="text-emerald-700 dark:text-emerald-400 hover:underline">Read FAQ →</a>
+        </div>
+    </div>
+</section>
 {% endblock %}
 
 {% block scripts %}
 <script>
+    // Preserved global navigation helpers
     function scrollToSection(id) {
         const element = document.getElementById(id);
         if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
-</script>
-<script>
-// Reveal on scroll
-document.addEventListener('DOMContentLoaded', function(){
-    const reveals = document.querySelectorAll('.reveal');
-    const io = new IntersectionObserver((entries)=>{
-        entries.forEach(e=>{
-            if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
-        });
-    }, {threshold:0.12});
-    reveals.forEach(r=>io.observe(r));
-
-    // Tilt cards
-    const tiltCards = document.querySelectorAll('.tilt-card');
-    tiltCards.forEach(card=>{
-        card.addEventListener('mousemove', (ev)=>{
-            const rect = card.getBoundingClientRect();
-            const x = ev.clientX - rect.left - rect.width/2;
-            const y = ev.clientY - rect.top - rect.height/2;
-            const rx = (y/rect.height)*6; const ry = -(x/rect.width)*6;
-            card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(0)`;
-        });
-        card.addEventListener('mouseleave', ()=>{ card.style.transform = ''; });
-    });
-
-    // Search suggestions backed by CSV stock list
-    const search = document.getElementById('stockSearch');
-    if (search) {
-        const wrap = document.createElement('div');
-        wrap.className='absolute left-0 right-0 mt-2 bg-gray-900 rounded-b-md overflow-hidden shadow-lg stock-suggestions';
-        wrap.style.display='none'; wrap.style.zIndex=70; wrap.style.maxHeight='240px';
-        search.parentElement.appendChild(wrap);
-        
-        // Prevent scroll chaining: stop all scroll events on the page when mouse is over suggestions
-        wrap.addEventListener('wheel', function(ev){
-            ev.preventDefault();
-            ev.stopPropagation();
-            // Manually handle scroll
-            wrap.scrollTop += ev.deltaY;
-        }, { passive: false });
-        
-        // Also prevent touch scroll on mobile
-        wrap.addEventListener('touchmove', function(ev){
-            ev.stopPropagation();
-        }, { passive: true });
-
-        let stockList = [];
-        // Fetch list from server
-        fetch('/api/stock-list').then(r => r.json()).then(j => {
-            if (j && j.stocks) stockList = j.stocks;
-        }).catch(() => { stockList = []; });
-
-        function showMatches(q) {
-            wrap.innerHTML = '';
-            if (!q) { wrap.style.display = 'none'; return; }
-            const ql = q.toLowerCase();
-            const matches = stockList.filter(s => (s.name || '').toLowerCase().includes(ql) || (s.symbol || '').toLowerCase().includes(ql)).slice(0, 8);
-            if (matches.length === 0) { wrap.style.display = 'none'; return; }
-            matches.forEach(m => {
-                const it = document.createElement('div');
-                it.className = 'px-4 py-2 text-sm text-gray-200 hover:bg-gray-800 cursor-pointer flex justify-between items-center';
-                const shortSym = (m.symbol || '').split('.')[0];
-                it.innerHTML = `<span>${(m.name || '')} <span class="text-gray-500">(${shortSym})</span></span>`;
-                it.addEventListener('click', async () => {
-                    const target = `/info?company=${encodeURIComponent(m.name)}&symbol=${encodeURIComponent(m.symbol)}`;
-                    try {
-                        const resp = await fetch('/api/auth-status');
-                        const js = await resp.json();
-                        if (js && js.logged_in) {
-                            window.location.href = target;
-                        } else {
-                            // show overlay prompt and set sign-in link with next
-                            const overlay = document.getElementById('authOverlayIndex');
-                            const signIn = document.getElementById('authOverlayIndexSignIn');
-                            if (signIn) signIn.href = `/login?next=${encodeURIComponent(target)}`;
-                            if (overlay) overlay.classList.remove('hidden');
-                        }
-                    } catch (e) {
-                        const overlay = document.getElementById('authOverlayIndex');
-                        const signIn = document.getElementById('authOverlayIndexSignIn');
-                        if (signIn) signIn.href = `/login?next=${encodeURIComponent(target)}`;
-                        if (overlay) overlay.classList.remove('hidden');
-                    }
-                });
-                wrap.appendChild(it);
-            });
-            wrap.style.display = 'block';
-        }
-
-        search.addEventListener('input', () => {
-            const q = search.value.trim();
-            showMatches(q);
-        });
-
-        // Allow keyboard selection: Enter selects first match
-        search.addEventListener('keydown', async (e) => {
-            if (e.key === 'Enter') {
-                const q = search.value.trim();
-                const first = (stockList.filter(s => (s.name || '').toLowerCase().includes(q.toLowerCase()) || (s.symbol || '').toLowerCase().includes(q.toLowerCase())) || [])[0];
-                if (first) {
-                    e.preventDefault();
-                    const target = `/info?company=${encodeURIComponent(first.name)}&symbol=${encodeURIComponent(first.symbol)}`;
-                    try {
-                        const resp = await fetch('/api/auth-status');
-                        const js = await resp.json();
-                        if (js && js.logged_in) {
-                            window.location.href = target;
-                        } else {
-                            const overlay = document.getElementById('authOverlayIndex');
-                            const signIn = document.getElementById('authOverlayIndexSignIn');
-                            if (signIn) signIn.href = `/login?next=${encodeURIComponent(target)}`;
-                            if (overlay) overlay.classList.remove('hidden');
-                        }
-                    } catch (err) {
-                        const overlay = document.getElementById('authOverlayIndex');
-                        const signIn = document.getElementById('authOverlayIndexSignIn');
-                        if (signIn) signIn.href = `/login?next=${encodeURIComponent(target)}`;
-                        if (overlay) overlay.classList.remove('hidden');
-                    }
-                }
-            }
-        });
-
-        document.addEventListener('click', (e) => { if (!search.contains(e.target) && !wrap.contains(e.target)) wrap.style.display = 'none'; });
+    function scrollToTop() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    // Overlay close helper
-    window.closeAuthOverlayIndex = function() {
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
+    // Auth modal helpers
+    window.closeAuthOverlayIndex = function () {
         const overlay = document.getElementById('authOverlayIndex');
         if (overlay) overlay.classList.add('hidden');
     };
-});
+
+    window.openAuthOverlayForTarget = function (targetUrl) {
+        const overlay = document.getElementById('authOverlayIndex');
+        const signIn = document.getElementById('authOverlayIndexSignIn');
+        if (signIn) signIn.href = '/login?next=' + encodeURIComponent(targetUrl);
+        if (overlay) overlay.classList.remove('hidden');
+    };
+
+    // Unified stock navigation (checks /api/auth-status before routing to /info)
+    window.navigateToStock = async function (companyName, symbol) {
+        const cleanSym = (symbol || companyName || '').trim();
+        const cleanName = (companyName || cleanSym.split('.')[0] || '').trim();
+        if (!cleanSym) return;
+
+        const target = '/info?company=' + encodeURIComponent(cleanName) + '&symbol=' + encodeURIComponent(cleanSym);
+        try {
+            const resp = await fetch('/api/auth-status');
+            const js = await resp.json();
+            if (js && js.logged_in) {
+                window.location.href = target;
+            } else {
+                window.openAuthOverlayForTarget(target);
+            }
+        } catch (err) {
+            if (window.isAuthenticated) {
+                window.location.href = target;
+            } else {
+                window.openAuthOverlayForTarget(target);
+            }
+        }
+    };
+
+    window.showStockDetails = function (symbol, name) {
+        window.navigateToStock(name || symbol, symbol);
+    };
+
+    window.closeWelcomeModal = function () {
+        document.querySelectorAll('#welcomeModal').forEach(function (el) {
+            el.classList.add('hidden');
+        });
+    };
+
+    // ================= INITIALIZATION ON DOM READY =================
+    document.addEventListener('DOMContentLoaded', function () {
+        // Deduplicate welcomeModal in case base.html also renders one
+        const welcomeModals = document.querySelectorAll('#welcomeModal');
+        if (welcomeModals.length > 1) {
+            welcomeModals.forEach(function (m) {
+                if (m.getAttribute('data-source') !== 'index') m.remove();
+            });
+        }
+
+        // Trigger welcome popup when show_popup is set by login session
+        const showPopup = {{ show_popup|default(False)|tojson }};
+        if (showPopup) {
+            setTimeout(function () {
+                const modal = document.getElementById('welcomeModal');
+                if (modal) modal.classList.remove('hidden');
+            }, 450);
+        }
+
+        // Close modals on backdrop click
+        const authOverlay = document.getElementById('authOverlayIndex');
+        if (authOverlay) {
+            authOverlay.addEventListener('click', function (e) {
+                if (e.target === authOverlay) window.closeAuthOverlayIndex();
+            });
+        }
+        const welcomeOverlay = document.getElementById('welcomeModal');
+        if (welcomeOverlay) {
+            welcomeOverlay.addEventListener('click', function (e) {
+                if (e.target === welcomeOverlay) window.closeWelcomeModal();
+            });
+        }
+
+        // Scroll reveal progressive enhancement with guaranteed visibility fallback
+        document.documentElement.classList.add('js-reveal-ready');
+        const reveals = document.querySelectorAll('.reveal');
+        if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        io.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.05, rootMargin: '120px' });
+            reveals.forEach(function (r) { io.observe(r); });
+            setTimeout(function () {
+                reveals.forEach(function (r) { r.classList.add('visible'); });
+            }, 500);
+        } else {
+            reveals.forEach(function (r) { r.classList.add('visible'); });
+        }
+
+        // ================= 4-ACT DUAL-ENGINE FORECAST VISUALIZER =================
+        (function initDualEngineVisualizer() {
+            const card = document.getElementById('dualEngineCard');
+            const sheen = document.getElementById('tiltSheen');
+            const stage = document.getElementById('dualEngineStage');
+            const canvas = document.getElementById('dualEngineCanvas');
+            const progressBar = document.getElementById('dualEngineProgressBar');
+            const actLabelEl = document.getElementById('dualEngineActLabel');
+            const replayBtn = document.getElementById('dualEngineReplayBtn');
+            if (!card || !stage || !canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const CYCLE_DURATION = 10.0;
+            const CANDLE_COUNT = 34;
+            const FORECAST_STEPS = 18;
+            const MC_PATHS = 42;
+
+            let width = 0;
+            let height = 0;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+            let rafId = null;
+            let cycleTime = 0;
+            let lastTs = 0;
+            let scenario = null;
+            let sparks = [];
+
+            function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+            function easeOutCubic(t) { return 1 - Math.pow(1 - clamp01(t), 3); }
+            function easeInOutCubic(t) {
+                const x = clamp01(t);
+                return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+            }
+            function lerp(a, b, t) { return a + (b - a) * t; }
+
+            // Generate a fresh realistic historical + Monte Carlo + Dual-Engine scenario
+            function generateScenario() {
+                const candles = [];
+                let level = 100;
+                const histDrift = (Math.random() - 0.42) * 0.14;
+                for (let i = 0; i < CANDLE_COUNT; i++) {
+                    const wave = Math.sin(i * 0.28 + Math.random() * 0.25) * 0.35;
+                    const delta = (Math.random() - 0.48) * 2.1 + histDrift + wave * 0.3;
+                    const o = level;
+                    const c = Math.max(82, Math.min(122, o + delta));
+                    const bodyTop = Math.max(o, c);
+                    const bodyBot = Math.min(o, c);
+                    const h = bodyTop + Math.random() * 1.15 + 0.18;
+                    const l = bodyBot - Math.random() * 1.15 - 0.18;
+                    const v = 0.22 + Math.min(0.78, Math.abs(delta) * 0.28 + Math.random() * 0.36);
+                    candles.push({ o: o, c: c, h: h, l: l, v: v });
+                    level = c;
+                }
+
+                const lastClose = candles[candles.length - 1].c;
+                // Realistic 7D projected return: ~70% bullish (+1.8%..+6.4%), ~30% bearish (-1.6%..-4.8%)
+                const isBullish = Math.random() < 0.72;
+                const targetPct = isBullish
+                    ? (1.8 + Math.random() * 4.6)
+                    : -(1.6 + Math.random() * 3.2);
+                const targetVal = lastClose * (1 + targetPct / 100);
+
+                // Smooth Consensus curve
+                const consensus = [lastClose];
+                const bend = (Math.random() - 0.5) * 1.6;
+                for (let s = 1; s <= FORECAST_STEPS; s++) {
+                    const u = s / FORECAST_STEPS;
+                    const base = lerp(lastClose, targetVal, Math.pow(u, 0.92));
+                    const ripple = Math.sin(u * Math.PI) * bend + Math.sin(u * Math.PI * 2.2) * 0.32 * u;
+                    consensus.push(base + ripple);
+                }
+                consensus[FORECAST_STEPS] = targetVal;
+
+                // Divergent XGBoost (teal) & LSTM (amber) curves that later morph into Consensus
+                const xgbSign = Math.random() < 0.5 ? 1 : -1;
+                const xgbAmp = 1.9 + Math.random() * 1.5;
+                const lstmAmp = 1.9 + Math.random() * 1.5;
+                const xgbPath = [lastClose];
+                const lstmPath = [lastClose];
+                for (let s = 1; s <= FORECAST_STEPS; s++) {
+                    const u = s / FORECAST_STEPS;
+                    const env = Math.sin(u * Math.PI * 0.88) * 0.85 + u * 0.45;
+                    const xgbOffset = xgbSign * xgbAmp * env + Math.sin(u * 6.5) * 0.38 * u;
+                    const lstmOffset = -xgbSign * lstmAmp * env + Math.cos(u * 5.4) * 0.42 * u;
+                    xgbPath.push(consensus[s] + xgbOffset);
+                    lstmPath.push(consensus[s] + lstmOffset);
+                }
+
+                // 42 Monte Carlo simulated paths
+                const mcPaths = [];
+                for (let m = 0; m < MC_PATHS; m++) {
+                    const path = [lastClose];
+                    let val = lastClose;
+                    const pathDrift = (targetVal - lastClose) / FORECAST_STEPS + (Math.random() - 0.5) * 0.52;
+                    for (let s = 1; s <= FORECAST_STEPS; s++) {
+                        val += pathDrift + (Math.random() - 0.5) * 1.45;
+                        path.push(val);
+                    }
+                    mcPaths.push(path);
+                }
+
+                // Compute 5th/25th/75th/95th percentile envelopes for smooth shaded probability cones
+                const p05 = [], p25 = [], p75 = [], p95 = [];
+                for (let s = 0; s <= FORECAST_STEPS; s++) {
+                    const col = mcPaths.map(function (p) { return p[s]; }).sort(function (a, b) { return a - b; });
+                    p05.push(col[Math.floor(col.length * 0.05)]);
+                    p25.push(col[Math.floor(col.length * 0.25)]);
+                    p75.push(col[Math.floor(col.length * 0.75)]);
+                    p95.push(col[Math.floor(col.length * 0.95)]);
+                }
+
+                // Compute global min/max so nothing ever clips vertically
+                let minV = Infinity, maxV = -Infinity;
+                candles.forEach(function (c) {
+                    if (c.l < minV) minV = c.l;
+                    if (c.h > maxV) maxV = c.h;
+                });
+                for (let s = 0; s <= FORECAST_STEPS; s++) {
+                    minV = Math.min(minV, p05[s], xgbPath[s], lstmPath[s], consensus[s]);
+                    maxV = Math.max(maxV, p95[s], xgbPath[s], lstmPath[s], consensus[s]);
+                }
+                const span = Math.max(4, maxV - minV);
+                minV -= span * 0.14;
+                maxV += span * 0.18;
+
+                // Scanner sparks for Act 1
+                sparks = [];
+                for (let k = 0; k < 26; k++) {
+                    sparks.push({
+                        yNorm: 0.12 + Math.random() * 0.68,
+                        vx: -(18 + Math.random() * 34),
+                        vy: (Math.random() - 0.5) * 14,
+                        size: 1.1 + Math.random() * 1.7,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                return {
+                    candles: candles,
+                    lastClose: lastClose,
+                    targetPct: targetPct,
+                    targetVal: targetVal,
+                    consensus: consensus,
+                    xgbPath: xgbPath,
+                    lstmPath: lstmPath,
+                    mcPaths: mcPaths,
+                    p05: p05,
+                    p25: p25,
+                    p75: p75,
+                    p95: p95,
+                    minV: minV,
+                    maxV: maxV
+                };
+            }
+
+            // Dual-Theme Palette
+            function getThemeName() {
+                if (typeof window.getStockSenseTheme === 'function') {
+                    return window.getStockSenseTheme();
+                }
+                return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            }
+
+            function getPalette() {
+                const isDark = getThemeName() === 'dark';
+                if (isDark) {
+                    return {
+                        isDark: true,
+                        grid: 'rgba(52, 211, 153, 0.065)',
+                        bull: '#34d399',
+                        bullDark: '#059669',
+                        bullVol: 'rgba(52, 211, 153, 0.22)',
+                        bear: '#fb7185',
+                        bearDark: '#be123c',
+                        bearVol: 'rgba(251, 113, 133, 0.20)',
+                        flash: '#ecfdf5',
+                        scanBeam: '#34d399',
+                        scanTrail: 'rgba(16, 185, 129, 0.22)',
+                        nowLine: 'rgba(148, 163, 184, 0.35)',
+                        nowPillBg: 'rgba(11, 34, 24, 0.92)',
+                        nowPillBorder: 'rgba(52, 211, 153, 0.35)',
+                        nowPillText: '#a7f3d0',
+                        shockwave: '#5eead4',
+                        mcLine: 'rgba(52, 211, 153, 0.14)',
+                        cone90: 'rgba(16, 185, 129, 0.08)',
+                        cone50: 'rgba(45, 212, 191, 0.13)',
+                        xgb: '#5eead4',
+                        lstm: '#fbbf24',
+                        consensus: '#34d399',
+                        consensusFillTop: 'rgba(52, 211, 153, 0.22)',
+                        consensusFillBot: 'rgba(52, 211, 153, 0.0)',
+                        pillBg: 'rgba(11, 34, 24, 0.94)',
+                        pillText: '#ecfdf5',
+                        tagBg: 'rgba(8, 21, 15, 0.88)'
+                    };
+                }
+                return {
+                    isDark: false,
+                    grid: 'rgba(15, 23, 42, 0.06)',
+                    bull: '#059669',
+                    bullDark: '#047857',
+                    bullVol: 'rgba(5, 150, 105, 0.17)',
+                    bear: '#e11d48',
+                    bearDark: '#be123c',
+                    bearVol: 'rgba(225, 29, 72, 0.15)',
+                    flash: '#ffffff',
+                    scanBeam: '#059669',
+                    scanTrail: 'rgba(5, 150, 105, 0.16)',
+                    nowLine: 'rgba(71, 85, 105, 0.35)',
+                    nowPillBg: 'rgba(255, 255, 255, 0.95)',
+                    nowPillBorder: 'rgba(5, 150, 105, 0.32)',
+                    nowPillText: '#065f46',
+                    shockwave: '#0d9488',
+                    mcLine: 'rgba(5, 150, 105, 0.14)',
+                    cone90: 'rgba(5, 150, 105, 0.075)',
+                    cone50: 'rgba(13, 148, 136, 0.12)',
+                    xgb: '#0d9488',
+                    lstm: '#d97706',
+                    consensus: '#059669',
+                    consensusFillTop: 'rgba(5, 150, 105, 0.18)',
+                    consensusFillBot: 'rgba(5, 150, 105, 0.0)',
+                    pillBg: 'rgba(255, 255, 255, 0.96)',
+                    pillText: '#0f172a',
+                    tagBg: 'rgba(255, 255, 255, 0.94)'
+                };
+            }
+
+            let palette = getPalette();
+            scenario = generateScenario();
+
+            function resize() {
+                const rect = stage.getBoundingClientRect();
+                width = Math.max(1, Math.floor(rect.width));
+                height = Math.max(1, Math.floor(rect.height));
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                if (prefersReducedMotion) drawFrame(8.6);
+            }
+
+            function drawRoundRect(x, y, w, h, r) {
+                const rad = Math.min(r, w / 2, h / 2);
+                ctx.beginPath();
+                ctx.moveTo(x + rad, y);
+                ctx.lineTo(x + w - rad, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+                ctx.lineTo(x + w, y + h - rad);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+                ctx.lineTo(x + rad, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+                ctx.lineTo(x, y + rad);
+                ctx.quadraticCurveTo(x, y, x + rad, y);
+                ctx.closePath();
+            }
+
+            // Draw a partial polyline along points array for progress in [0..1]
+            function tracePartialPath(pts, progress) {
+                const maxIdx = pts.length - 1;
+                const exact = clamp01(progress) * maxIdx;
+                const whole = Math.floor(exact);
+                const frac = exact - whole;
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i <= whole; i++) {
+                    ctx.lineTo(pts[i].x, pts[i].y);
+                }
+                let tipX = pts[whole].x;
+                let tipY = pts[whole].y;
+                if (whole < maxIdx && frac > 0) {
+                    tipX = lerp(pts[whole].x, pts[whole + 1].x, frac);
+                    tipY = lerp(pts[whole].y, pts[whole + 1].y, frac);
+                    ctx.lineTo(tipX, tipY);
+                }
+                return { x: tipX, y: tipY };
+            }
+
+            function drawTagPill(x, y, text, color, alignRight) {
+                ctx.save();
+                ctx.font = '600 10px "JetBrains Mono", monospace';
+                const tw = ctx.measureText(text).width;
+                const bw = tw + 12;
+                const bh = 18;
+                let bx = alignRight ? (x - bw - 8) : (x + 8);
+                bx = Math.max(8, Math.min(width - bw - 8, bx));
+                const by = Math.max(10, Math.min(height - bh - 10, y - bh / 2));
+
+                drawRoundRect(bx, by, bw, bh, 5);
+                ctx.fillStyle = palette.tagBg;
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+                ctx.restore();
+            }
+
+            function updateChrome(t) {
+                if (progressBar) {
+                    progressBar.style.width = ((t / CYCLE_DURATION) * 100).toFixed(1) + '%';
+                }
+                if (actLabelEl) {
+                    if (t < 3.0) actLabelEl.textContent = '01 · Scanner Sweep';
+                    else if (t < 4.5) actLabelEl.textContent = '02 · Monte Carlo Fan';
+                    else if (t < 7.8) actLabelEl.textContent = '03 · Dual-Engine Race';
+                    else actLabelEl.textContent = '04 · Consensus Lock';
+                }
+            }
+
+            function drawFrame(t) {
+                ctx.clearRect(0, 0, width, height);
+                updateChrome(t);
+
+                // Smooth fade-out in final 0.55s before seamless loop reset
+                const globalAlpha = t > 9.45 ? clamp01((CYCLE_DURATION - t) / 0.55) : 1;
+                ctx.save();
+                ctx.globalAlpha = globalAlpha;
+
+                const padLeft = 16;
+                const padRight = 18;
+                const padTop = 20;
+                const padBottom = 16;
+                const chartW = Math.max(1, width - padLeft - padRight);
+                const chartH = Math.max(1, height - padTop - padBottom);
+                const priceH = chartH * 0.78;
+                const volBaseY = height - padBottom;
+                const volMaxH = chartH * 0.17;
+
+                const histW = chartW * 0.58;
+                const forecastW = chartW * 0.42;
+                const nowX = padLeft + histW;
+                const stepHist = histW / CANDLE_COUNT;
+                const candleW = Math.max(3.5, Math.min(7.5, stepHist * 0.62));
+
+                function valToY(v) {
+                    const norm = (v - scenario.minV) / (scenario.maxV - scenario.minV);
+                    return padTop + (1 - norm) * priceH;
+                }
+
+                // 1. Subtle Grid
+                ctx.save();
+                ctx.strokeStyle = palette.grid;
+                ctx.lineWidth = 1;
+                for (let gy = 1; gy <= 4; gy++) {
+                    const y = Math.round(padTop + (priceH * gy) / 5) + 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y);
+                    ctx.lineTo(width - padRight, y);
+                    ctx.stroke();
+                }
+                for (let gx = 1; gx <= 5; gx++) {
+                    const x = Math.round(padLeft + (chartW * gx) / 6) + 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x, padTop);
+                    ctx.lineTo(x, volBaseY);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // ================= ACT 1 (0s - 3.0s): SCANNER SWEEP & CANDLES =================
+                const scanProg = easeOutCubic(t / 2.85);
+                const scanX = padLeft + scanProg * histW;
+
+                for (let i = 0; i < CANDLE_COUNT; i++) {
+                    const cx = padLeft + (i + 0.5) * stepHist;
+                    const revealAt = (i / CANDLE_COUNT) * 2.7;
+                    if (t < revealAt) continue;
+
+                    const age = t - revealAt;
+                    const pop = easeOutCubic(age / 0.24);
+                    const heat = clamp01(1 - age / 0.36);
+
+                    const c = scenario.candles[i];
+                    const isBull = c.c >= c.o;
+                    const yHigh = valToY(c.h);
+                    const yLow = valToY(c.l);
+                    const yTop = valToY(Math.max(c.o, c.c));
+                    const yBot = valToY(Math.min(c.o, c.c));
+                    const midY = (yTop + yBot) * 0.5;
+                    const bodyH = Math.max(2.5, (yBot - yTop) * pop);
+
+                    ctx.save();
+                    // Volume bar
+                    const vh = Math.max(3, c.v * volMaxH * pop);
+                    ctx.fillStyle = isBull ? palette.bullVol : palette.bearVol;
+                    drawRoundRect(cx - candleW * 0.42, volBaseY - vh, candleW * 0.84, vh, 1.5);
+                    ctx.fill();
+
+                    // Wick
+                    ctx.strokeStyle = heat > 0.45 ? palette.flash : (isBull ? palette.bull : palette.bear);
+                    ctx.lineWidth = 1.1;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, lerp(midY, yHigh, pop));
+                    ctx.lineTo(cx, lerp(midY, yLow, pop));
+                    ctx.stroke();
+
+                    // Candle body with white-hot flash decay
+                    if (heat > 0.2) {
+                        ctx.shadowColor = palette.scanBeam;
+                        ctx.shadowBlur = 10 * heat;
+                    }
+                    ctx.fillStyle = heat > 0.55 ? palette.flash : (isBull ? palette.bull : palette.bear);
+                    drawRoundRect(cx - candleW / 2, midY - bodyH / 2, candleW, bodyH, 1.8);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Glowing vertical scanner beam + trailing gradient + sparks during Act 1
+                if (t < 3.15) {
+                    const beamAlpha = t > 2.75 ? clamp01((3.15 - t) / 0.4) : 1;
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * beamAlpha;
+
+                    const trailW = 54;
+                    const trailGrad = ctx.createLinearGradient(scanX - trailW, 0, scanX, 0);
+                    trailGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+                    trailGrad.addColorStop(1, palette.scanTrail);
+                    ctx.fillStyle = trailGrad;
+                    ctx.fillRect(Math.max(padLeft, scanX - trailW), padTop, Math.min(trailW, scanX - padLeft), volBaseY - padTop);
+
+                    ctx.strokeStyle = palette.scanBeam;
+                    ctx.lineWidth = 1.8;
+                    ctx.shadowColor = palette.scanBeam;
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.moveTo(scanX, padTop);
+                    ctx.lineTo(scanX, volBaseY);
+                    ctx.stroke();
+
+                    // Drifting glow sparks behind scanner
+                    ctx.shadowBlur = 6;
+                    sparks.forEach(function (sp) {
+                        const sx = scanX + ((sp.vx * (t + sp.phase)) % 46);
+                        if (sx < padLeft || sx > scanX) return;
+                        const sy = padTop + sp.yNorm * priceH + Math.sin(t * 4 + sp.phase) * 5;
+                        const fade = 1 - Math.abs(scanX - sx) / 46;
+                        ctx.globalAlpha = globalAlpha * beamAlpha * fade * 0.75;
+                        ctx.fillStyle = palette.flash;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, sp.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+
+                // ================= ACT 2 (3.0s - 5.2s): NOW HORIZON & MONTE CARLO FAN =================
+                const lastCloseY = valToY(scenario.lastClose);
+
+                if (t >= 2.85) {
+                    const nowAlpha = clamp01((t - 2.85) / 0.35);
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * nowAlpha;
+                    ctx.strokeStyle = palette.nowLine;
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(nowX, padTop + 14);
+                    ctx.lineTo(nowX, volBaseY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Crisp "NOW" pill at top of divider
+                    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+                    const nw = 34, nh = 16;
+                    drawRoundRect(nowX - nw / 2, padTop - 4, nw, nh, 4);
+                    ctx.fillStyle = palette.nowPillBg;
+                    ctx.fill();
+                    ctx.strokeStyle = palette.nowPillBorder;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.fillStyle = palette.nowPillText;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('NOW', nowX, padTop - 4 + nh / 2 + 0.5);
+                    ctx.restore();
+                }
+
+                // Expanding concentric shockwave ring at (nowX, lastCloseY)
+                if (t >= 3.0 && t <= 4.6) {
+                    const swProg = (t - 3.0) / 1.6;
+                    ctx.save();
+                    for (let ring = 0; ring < 2; ring++) {
+                        const rp = clamp01(swProg - ring * 0.18);
+                        if (rp <= 0 || rp >= 1) continue;
+                        ctx.beginPath();
+                        ctx.arc(nowX, lastCloseY, 4 + easeOutCubic(rp) * 56, 0, Math.PI * 2);
+                        ctx.strokeStyle = palette.shockwave;
+                        ctx.globalAlpha = globalAlpha * (1 - rp) * 0.65;
+                        ctx.lineWidth = 1.6 * (1 - rp * 0.5);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // Helper to map forecast step index -> canvas point
+                function fPt(stepIdx, val) {
+                    return {
+                        x: nowX + (stepIdx / FORECAST_STEPS) * forecastW,
+                        y: valToY(val)
+                    };
+                }
+
+                // Monte Carlo Fan & Shaded Probability Cone (recedes smoothly during Act 3/4 convergence)
+                if (t >= 3.1) {
+                    const fanDraw = easeOutCubic((t - 3.1) / 1.65);
+                    const fanFade = t > 6.4 ? lerp(1, 0.30, clamp01((t - 6.4) / 1.4)) : 1;
+
+                    // Translucent probability cones (outer 90% and inner 50%)
+                    const maxSteps = Math.max(1, Math.floor(fanDraw * FORECAST_STEPS));
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * fanFade;
+
+                    // Outer 90% cone
+                    ctx.beginPath();
+                    ctx.moveTo(nowX, lastCloseY);
+                    for (let s = 1; s <= maxSteps; s++) {
+                        const pt = fPt(s, scenario.p95[s]);
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                    for (let s = maxSteps; s >= 0; s--) {
+                        const pt = fPt(s, scenario.p05[s]);
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = palette.cone90;
+                    ctx.fill();
+
+                    // Inner 50% cone
+                    ctx.beginPath();
+                    ctx.moveTo(nowX, lastCloseY);
+                    for (let s = 1; s <= maxSteps; s++) {
+                        const pt = fPt(s, scenario.p75[s]);
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                    for (let s = maxSteps; s >= 0; s--) {
+                        const pt = fPt(s, scenario.p25[s]);
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = palette.cone50;
+                    ctx.fill();
+
+                    // 42 Monte Carlo simulated paths
+                    ctx.strokeStyle = palette.mcLine;
+                    ctx.lineWidth = 0.9;
+                    for (let m = 0; m < MC_PATHS; m++) {
+                        const pts = scenario.mcPaths[m].map(function (v, idx) { return fPt(idx, v); });
+                        tracePartialPath(pts, fanDraw);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // ================= ACT 3 (4.2s - 7.8s): DUAL-ENGINE RACE & CONVERGENCE =================
+                if (t >= 4.2 && t <= 8.2) {
+                    const raceProg = easeOutCubic((t - 4.2) / 2.0);
+                    const morphProg = t > 6.3 ? easeInOutCubic((t - 6.3) / 1.45) : 0;
+                    const modelAlpha = t > 7.6 ? clamp01((8.2 - t) / 0.6) : 1;
+
+                    const xgbPts = [];
+                    const lstmPts = [];
+                    for (let s = 0; s <= FORECAST_STEPS; s++) {
+                        xgbPts.push(fPt(s, lerp(scenario.xgbPath[s], scenario.consensus[s], morphProg)));
+                        lstmPts.push(fPt(s, lerp(scenario.lstmPath[s], scenario.consensus[s], morphProg)));
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * modelAlpha;
+
+                    // XGBoost curve (Teal)
+                    ctx.strokeStyle = palette.xgb;
+                    ctx.lineWidth = 2.2;
+                    ctx.shadowColor = palette.xgb;
+                    ctx.shadowBlur = palette.isDark ? 10 : 4;
+                    const xgbTip = tracePartialPath(xgbPts, raceProg);
+                    ctx.stroke();
+
+                    // XGBoost comet tip
+                    ctx.beginPath();
+                    ctx.arc(xgbTip.x, xgbTip.y, 3.2, 0, Math.PI * 2);
+                    ctx.fillStyle = palette.flash;
+                    ctx.fill();
+
+                    // LSTM curve (Amber)
+                    ctx.strokeStyle = palette.lstm;
+                    ctx.lineWidth = 2.2;
+                    ctx.shadowColor = palette.lstm;
+                    ctx.shadowBlur = palette.isDark ? 10 : 4;
+                    const lstmTip = tracePartialPath(lstmPts, raceProg);
+                    ctx.stroke();
+
+                    // LSTM comet tip
+                    ctx.beginPath();
+                    ctx.arc(lstmTip.x, lstmTip.y, 3.2, 0, Math.PI * 2);
+                    ctx.fillStyle = palette.flash;
+                    ctx.fill();
+                    ctx.restore();
+
+                    // Non-overlapping floating XGBoost / LSTM labels (fade out cleanly as they converge)
+                    const labelFade = clamp01((t - 4.5) / 0.35) * clamp01(1 - morphProg * 1.45);
+                    if (labelFade > 0.05) {
+                        let y1 = xgbTip.y;
+                        let y2 = lstmTip.y;
+                        if (Math.abs(y1 - y2) < 22) {
+                            const mid = (y1 + y2) * 0.5;
+                            y1 = y1 <= y2 ? mid - 12 : mid + 12;
+                            y2 = y1 <= y2 ? mid + 12 : mid - 12;
+                        }
+                        const alignRight = xgbTip.x > width - 86;
+                        ctx.save();
+                        ctx.globalAlpha = globalAlpha * labelFade;
+                        drawTagPill(xgbTip.x, y1, 'XGBoost', palette.xgb, alignRight);
+                        drawTagPill(lstmTip.x, y2, 'LSTM', palette.lstm, alignRight);
+                        ctx.restore();
+                    }
+                }
+
+                // ================= ACT 4 (7.4s - 10.0s): CONSENSUS LOCK & TARGET BEACON =================
+                if (t >= 7.35) {
+                    const lockAlpha = easeOutCubic((t - 7.35) / 0.55);
+                    const consPts = scenario.consensus.map(function (v, idx) { return fPt(idx, v); });
+                    const endPt = consPts[consPts.length - 1];
+                    const isUp = scenario.targetPct >= 0;
+                    const accent = isUp ? palette.consensus : palette.bear;
+
+                    // Soft gradient area fill under Consensus curve
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * lockAlpha;
+                    ctx.beginPath();
+                    ctx.moveTo(consPts[0].x, consPts[0].y);
+                    for (let i = 1; i < consPts.length; i++) ctx.lineTo(consPts[i].x, consPts[i].y);
+                    ctx.lineTo(endPt.x, volBaseY);
+                    ctx.lineTo(consPts[0].x, volBaseY);
+                    ctx.closePath();
+                    const areaGrad = ctx.createLinearGradient(0, padTop, 0, volBaseY);
+                    areaGrad.addColorStop(0, isUp ? palette.consensusFillTop : (palette.isDark ? 'rgba(251, 113, 133, 0.20)' : 'rgba(225, 29, 72, 0.14)'));
+                    areaGrad.addColorStop(1, palette.consensusFillBot);
+                    ctx.fillStyle = areaGrad;
+                    ctx.fill();
+
+                    // Thick glowing Consensus stroke
+                    ctx.beginPath();
+                    ctx.moveTo(consPts[0].x, consPts[0].y);
+                    for (let i = 1; i < consPts.length; i++) ctx.lineTo(consPts[i].x, consPts[i].y);
+                    ctx.strokeStyle = accent;
+                    ctx.lineWidth = 3.0;
+                    ctx.shadowColor = accent;
+                    ctx.shadowBlur = palette.isDark ? 14 : 6;
+                    ctx.stroke();
+
+                    // Pulsing double-ring Target Beacon at endpoint
+                    if (t >= 7.65) {
+                        const bAge = t - 7.65;
+                        for (let r = 0; r < 2; r++) {
+                            const rp = (bAge * 0.95 + r * 0.45) % 1;
+                            ctx.beginPath();
+                            ctx.arc(endPt.x, endPt.y, 4 + rp * 18, 0, Math.PI * 2);
+                            ctx.strokeStyle = accent;
+                            ctx.globalAlpha = globalAlpha * lockAlpha * (1 - rp) * 0.75;
+                            ctx.lineWidth = 1.6;
+                            ctx.shadowBlur = 0;
+                            ctx.stroke();
+                        }
+
+                        ctx.globalAlpha = globalAlpha * lockAlpha;
+                        ctx.beginPath();
+                        ctx.arc(endPt.x, endPt.y, 4.5, 0, Math.PI * 2);
+                        ctx.fillStyle = accent;
+                        ctx.shadowColor = accent;
+                        ctx.shadowBlur = 12;
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.arc(endPt.x, endPt.y, 2.0, 0, Math.PI * 2);
+                        ctx.fillStyle = palette.flash;
+                        ctx.shadowBlur = 0;
+                        ctx.fill();
+
+                        // Crisp Target Callout Pill: "7D Consensus  ▲ +X.X%"
+                        const pillPop = easeOutCubic((t - 7.75) / 0.35);
+                        if (pillPop > 0.02) {
+                            const sign = isUp ? '▲ +' : '▼ ';
+                            const labelText = '7D Consensus  ' + sign + Math.abs(scenario.targetPct).toFixed(1) + '%';
+                            ctx.font = '700 11px "JetBrains Mono", monospace';
+                            const tw = ctx.measureText(labelText).width;
+                            const bw = tw + 18;
+                            const bh = 26;
+                            const bx = Math.max(padLeft, Math.min(width - padRight - bw, endPt.x - bw + 6));
+                            const preferAbove = endPt.y - bh - 14 >= padTop + 4;
+                            const by = preferAbove ? (endPt.y - bh - 14) : Math.min(volBaseY - bh - 6, endPt.y + 14);
+
+                            ctx.save();
+                            ctx.globalAlpha = globalAlpha * pillPop;
+                            drawRoundRect(bx, by, bw, bh, 8);
+                            ctx.fillStyle = palette.pillBg;
+                            ctx.shadowColor = palette.isDark ? 'rgba(0,0,0,0.55)' : 'rgba(15,23,42,0.12)';
+                            ctx.shadowBlur = 12;
+                            ctx.fill();
+                            ctx.shadowBlur = 0;
+                            ctx.strokeStyle = accent;
+                            ctx.lineWidth = 1.25;
+                            ctx.stroke();
+
+                            ctx.fillStyle = palette.isDark ? accent : accent;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(labelText, bx + bw / 2, by + bh / 2 + 0.5);
+                            ctx.restore();
+                        }
+                    }
+
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            function replayNewScenario() {
+                scenario = generateScenario();
+                cycleTime = prefersReducedMotion ? 8.6 : 0;
+                drawFrame(cycleTime);
+            }
+
+            function loop(ts) {
+                if (document.hidden) {
+                    rafId = null;
+                    return;
+                }
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(0.05, (ts - lastTs) / 1000);
+                lastTs = ts;
+                cycleTime += dt;
+
+                if (cycleTime >= CYCLE_DURATION) {
+                    cycleTime = 0;
+                    scenario = generateScenario();
+                }
+
+                drawFrame(cycleTime);
+                rafId = window.requestAnimationFrame(loop);
+            }
+
+            function start() {
+                if (prefersReducedMotion) {
+                    cycleTime = 8.6;
+                    drawFrame(8.6);
+                    return;
+                }
+                if (!rafId && !document.hidden) {
+                    lastTs = 0;
+                    rafId = window.requestAnimationFrame(loop);
+                }
+            }
+
+            // Subtle 3D tilt (capped ~4deg) + specular light sheen on card hover
+            card.addEventListener('mousemove', function (e) {
+                if (prefersReducedMotion) return;
+                const rect = card.getBoundingClientRect();
+                const px = (e.clientX - rect.left) / Math.max(1, rect.width);
+                const py = (e.clientY - rect.top) / Math.max(1, rect.height);
+                const rotY = (px - 0.5) * 7.5;  // -3.75deg .. +3.75deg
+                const rotX = (0.5 - py) * 6.5;  // -3.25deg .. +3.25deg
+                card.style.transform = 'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+
+                if (sheen) {
+                    const alpha = palette.isDark ? 0.12 : 0.18;
+                    sheen.style.opacity = '1';
+                    sheen.style.background = 'radial-gradient(340px circle at ' + (px * 100).toFixed(1) + '% ' + (py * 100).toFixed(1) + '%, rgba(52, 211, 153, ' + alpha + '), transparent 65%)';
+                }
+            });
+
+            card.addEventListener('mouseleave', function () {
+                card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                if (sheen) sheen.style.opacity = '0';
+            });
+
+            // Click canvas or Replay button to instantly re-seed & replay
+            canvas.addEventListener('click', replayNewScenario);
+            if (replayBtn) replayBtn.addEventListener('click', replayNewScenario);
+
+            // Dual-Theme Reactivity
+            function refreshThemePalette() {
+                palette = getPalette();
+                if (prefersReducedMotion) drawFrame(8.6);
+            }
+            window.addEventListener('ss-theme-change', refreshThemePalette);
+            const themeObs = new MutationObserver(refreshThemePalette);
+            themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+
+            // Pause when tab hidden + ResizeObserver
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) start();
+            });
+            if ('ResizeObserver' in window) {
+                new ResizeObserver(resize).observe(stage);
+            } else {
+                window.addEventListener('resize', resize);
+            }
+
+            resize();
+            start();
+        })();
+
+        // ================= STOCK SEARCH & KEYBOARD/MOUSE AUTOCOMPLETE =================
+        const search = document.getElementById('stockSearch');
+        const wrap = document.getElementById('stockSuggestions');
+        const searchBtn = document.getElementById('stockSearchBtn');
+
+        let stockList = [];
+        let currentMatches = [];
+        let activeMatchIdx = -1;
+
+        fetch('/api/stock-list')
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                if (j && Array.isArray(j.stocks) && j.stocks.length > 0) {
+                    stockList = j.stocks;
+                    if (search && document.activeElement === search && search.value.trim()) {
+                        showMatches(search.value.trim());
+                    }
+                }
+            })
+            .catch(function () {});
+
+        function closeSuggestions() {
+            if (!wrap || !search) return;
+            wrap.classList.add('hidden');
+            search.setAttribute('aria-expanded', 'false');
+            activeMatchIdx = -1;
+        }
+
+        function rankMatches(query) {
+            const ql = query.toLowerCase();
+            const exactSym = [];
+            const prefixMatches = [];
+            const substringMatches = [];
+
+            for (let i = 0; i < stockList.length; i++) {
+                const s = stockList[i];
+                const name = (s.name || '');
+                const sym = (s.symbol || '');
+                const shortSym = sym.split('.')[0].toLowerCase();
+                const nameLower = name.toLowerCase();
+                const symLower = sym.toLowerCase();
+
+                if (shortSym === ql || symLower === ql) {
+                    exactSym.push(s);
+                } else if (shortSym.startsWith(ql) || nameLower.startsWith(ql)) {
+                    prefixMatches.push(s);
+                } else if (nameLower.includes(ql) || symLower.includes(ql)) {
+                    substringMatches.push(s);
+                }
+                if (exactSym.length + prefixMatches.length >= 12) break;
+            }
+            return exactSym.concat(prefixMatches, substringMatches).slice(0, 8);
+        }
+
+        function updateHighlight() {
+            if (!wrap) return;
+            const items = wrap.querySelectorAll('[data-suggestion-idx]');
+            items.forEach(function (el, idx) {
+                const active = idx === activeMatchIdx;
+                el.classList.toggle('bg-emerald-50', active);
+                el.classList.toggle('dark:bg-emerald-500/15', active);
+                el.setAttribute('aria-selected', active ? 'true' : 'false');
+                if (active) el.scrollIntoView({ block: 'nearest' });
+            });
+        }
+
+        function showMatches(q) {
+            if (!wrap || !search) return;
+            wrap.innerHTML = '';
+            activeMatchIdx = -1;
+
+            if (!q) {
+                currentMatches = [];
+                closeSuggestions();
+                return;
+            }
+
+            currentMatches = rankMatches(q);
+            if (currentMatches.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'px-4 py-3 text-xs text-slate-500 dark:text-slate-400';
+                empty.textContent = stockList.length === 0
+                    ? 'Loading stock catalog…'
+                    : 'No matching stocks found for "' + q + '"';
+                wrap.appendChild(empty);
+                wrap.classList.remove('hidden');
+                search.setAttribute('aria-expanded', 'true');
+                return;
+            }
+
+            currentMatches.forEach(function (m, idx) {
+                const item = document.createElement('div');
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', 'false');
+                item.setAttribute('data-suggestion-idx', String(idx));
+                item.className = 'px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 hover:bg-emerald-50/80 dark:hover:bg-emerald-500/10 cursor-pointer flex items-center justify-between gap-3 transition';
+
+                const shortSym = (m.symbol || '').split('.')[0];
+                const market = m.market || ((m.symbol || '').toUpperCase().endsWith('.NS') ? 'NSE' : 'GLOBAL');
+
+                item.innerHTML =
+                    '<div class="min-w-0 flex-1">' +
+                        '<div class="font-medium text-slate-900 dark:text-white truncate">' + escapeHtml(m.name || shortSym) + '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1.5 shrink-0">' +
+                        '<span class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">' + escapeHtml(shortSym) + '</span>' +
+                        '<span class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">' + escapeHtml(market) + '</span>' +
+                    '</div>';
+
+                item.addEventListener('mouseenter', function () {
+                    activeMatchIdx = idx;
+                    updateHighlight();
+                });
+
+                item.addEventListener('click', function () {
+                    closeSuggestions();
+                    window.navigateToStock(m.name, m.symbol);
+                });
+
+                wrap.appendChild(item);
+            });
+
+            wrap.classList.remove('hidden');
+            search.setAttribute('aria-expanded', 'true');
+        }
+
+        if (search && wrap) {
+            wrap.addEventListener('wheel', function (ev) {
+                ev.stopPropagation();
+            }, { passive: true });
+
+            search.addEventListener('input', function () {
+                showMatches(search.value.trim());
+            });
+
+            search.addEventListener('focus', function () {
+                if (search.value.trim()) showMatches(search.value.trim());
+            });
+
+            search.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowDown') {
+                    if (currentMatches.length > 0) {
+                        e.preventDefault();
+                        activeMatchIdx = (activeMatchIdx + 1) % currentMatches.length;
+                        updateHighlight();
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    if (currentMatches.length > 0) {
+                        e.preventDefault();
+                        activeMatchIdx = activeMatchIdx <= 0 ? currentMatches.length - 1 : activeMatchIdx - 1;
+                        updateHighlight();
+                    }
+                } else if (e.key === 'Escape') {
+                    closeSuggestions();
+                } else if (e.key === 'Enter') {
+                    const q = search.value.trim();
+                    if (!q) return;
+                    const chosen = (activeMatchIdx >= 0 && currentMatches[activeMatchIdx])
+                        ? currentMatches[activeMatchIdx]
+                        : (currentMatches[0] || rankMatches(q)[0]);
+                    if (chosen) {
+                        e.preventDefault();
+                        closeSuggestions();
+                        window.navigateToStock(chosen.name, chosen.symbol);
+                    }
+                }
+            });
+
+            if (searchBtn) {
+                searchBtn.addEventListener('click', function () {
+                    const q = search.value.trim();
+                    if (!q) {
+                        search.focus();
+                        return;
+                    }
+                    const chosen = (activeMatchIdx >= 0 && currentMatches[activeMatchIdx])
+                        ? currentMatches[activeMatchIdx]
+                        : (currentMatches[0] || rankMatches(q)[0]);
+                    if (chosen) {
+                        closeSuggestions();
+                        window.navigateToStock(chosen.name, chosen.symbol);
+                    }
+                });
+            }
+
+            document.addEventListener('click', function (e) {
+                if (!search.contains(e.target) && !wrap.contains(e.target)) {
+                    closeSuggestions();
+                }
+            });
+        }
+
+        // Global keyboard shortcuts: '/' focuses stock search, 'Escape' closes modals
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                window.closeAuthOverlayIndex();
+                window.closeWelcomeModal();
+            } else if (e.key === '/' && search && document.activeElement !== search) {
+                const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+                    e.preventDefault();
+                    search.focus();
+                }
+            }
+        });
+    });
 </script>
 {% endblock %}
-                            <div class="mt-4 opacity-0 hover:opacity-100 transition-opacity">
-                                <div class="text-sm text-gray-300 flex justify-between">
-                                    <span>Volume: 8.9M</span>
-                                    <span>Day Range: ₹620-635</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Stock Card 4 - Yes Bank -->
-                        <div class="glass-card rounded-lg p-4 hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105" onclick="showStockDetails('YESBANK')">
-                            <div class="flex justify-between items-center">
-                                <div class="flex items-center gap-4">
-                                    <img src="https://logo.clearbit.com/yesbank.in" alt="Yes Bank Logo" class="w-12 h-12 rounded-full bg-white p-1">
-                                    <div>
-                                        <h3 class="font-bold text-lg text-white flex items-center gap-2">
-                                            YESBANK
-                                        </h3>
-                                        <p class="text-gray-300">Yes Bank Ltd.</p>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <p class="text-2xl font-bold text-white">₹15.80</p>
-                                    <span class="text-red-500 text-lg flex items-center justify-end gap-1">
-                                        -4.9%
-                                        <span class="animate-pulse bg-red-400/20 rounded-full w-2 h-2"></span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="mt-4 opacity-0 hover:opacity-100 transition-opacity">
-                                <div class="text-sm text-gray-300 flex justify-between">
-                                    <span>Volume: 22.1M</span>
-                                    <span>Day Range: ₹15.6-16.2</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Stock Card 5 - LIC -->
-                        <div class="glass-card rounded-lg p-4 hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105" onclick="showStockDetails('LICI')">
-                            <div class="flex justify-between items-center">
-                                <div class="flex items-center gap-4">
-                                    <img src="https://logo.clearbit.com/licindia.in" alt="LIC Logo" class="w-12 h-12 rounded-full bg-white p-1">
-                                    <div>
-                                        <h3 class="font-bold text-lg text-white flex items-center gap-2">
-                                            LICI
-                                        </h3>
-                                        <p class="text-gray-300">Life Insurance Corp.</p>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <p class="text-2xl font-bold text-white">₹682.30</p>
-                                    <span class="text-red-500 text-lg flex items-center justify-end gap-1">
-                                        -4.2%
-                                        <span class="animate-pulse bg-red-400/20 rounded-full w-2 h-2"></span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="mt-4 opacity-0 hover:opacity-100 transition-opacity">
-                                <div class="text-sm text-gray-300 flex justify-between">
-                                    <span>Volume: 6.5M</span>
-                                    <span>Day Range: ₹680-695</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Trending Stocks Section -->
-        <div class="container mx-auto px-4 py-8">
-            <div class="glass-effect rounded-lg p-8">
-                <h2 class="text-3xl font-bold mb-8 text-white text-center">Trending Stocks</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Stock card template -->
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/apple.com" alt="Apple" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">AAPL</h3>
-                                    <p class="text-gray-300">Apple Inc.</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+2.5%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$150.25</p>
-                                <span class="text-gray-300">Vol: 2.1M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $152.30</span>
-                                <span>Low: $148.90</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Other stock cards -->
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/nvidia.com" alt="NVIDIA" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">NVDA</h3>
-                                    <p class="text-gray-300">NVIDIA Corporation</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+4.2%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$485.90</p>
-                                <span class="text-gray-300">Vol: 3.5M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $489.20</span>
-                                <span>Low: $475.60</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/meta.com" alt="Meta" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">META</h3>
-                                    <p class="text-gray-300">Meta Platforms Inc.</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+3.1%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$345.60</p>
-                                <span class="text-gray-300">Vol: 2.8M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $348.00</span>
-                                <span>Low: $340.50</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/amd.com" alt="AMD" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">AMD</h3>
-                                    <p class="text-gray-300">Advanced Micro Devices</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+2.9%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$110.75</p>
-                                <span class="text-gray-300">Vol: 4.2M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $112.00</span>
-                                <span>Low: $108.50</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/intel.com" alt="Intel" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">INTC</h3>
-                                    <p class="text-gray-300">Intel Corporation</p>
-                                </div>
-                            </div>
-                            <span class="text-red-500 text-xl font-semibold">-1.2%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$55.30</p>
-                                <span class="text-gray-300">Vol: 3.0M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $56.00</span>
-                                <span>Low: $54.50</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/netflix.com" alt="Netflix" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">NFLX</h3>
-                                    <p class="text-gray-300">Netflix Inc.</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+1.8%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$620.50</p>
-                                <span class="text-gray-300">Vol: 1.9M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $625.00</span>
-                                <span>Low: $615.00</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/uber.com" alt="Uber" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">UBER</h3>
-                                    <p class="text-gray-300">Uber Technologies</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+2.3%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$45.20</p>
-                                <span class="text-gray-300">Vol: 2.5M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $46.00</span>
-                                <span>Low: $44.50</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/disney.com" alt="Disney" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">DIS</h3>
-                                    <p class="text-gray-300">The Walt Disney Company</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+1.5%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$180.75</p>
-                                <span class="text-gray-300">Vol: 2.2M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $182.00</span>
-                                <span>Low: $179.00</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex items-center gap-4">
-                                <img src="https://logo.clearbit.com/paypal.com" alt="PayPal" class="w-16 h-16 rounded-full shadow-lg">
-                                <div>
-                                    <h3 class="font-bold text-xl text-white">PYPL</h3>
-                                    <p class="text-gray-300">PayPal Holdings</p>
-                                </div>
-                            </div>
-                            <span class="text-green-500 text-xl font-semibold">+2.0%</span>
-                        </div>
-                        <div class="mt-6 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <p class="text-3xl font-bold text-white">$275.50</p>
-                                <span class="text-gray-300">Vol: 3.1M</span>
-                            </div>
-                            <div class="text-sm text-gray-300 flex justify-between">
-                                <span>High: $278.00</span>
-                                <span>Low: $272.50</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- About Section -->
-        <div id="about-section" class="container mx-auto px-8 py-20 scroll-mt-20"> <!-- Increased padding -->
-            <div class="glass-effect rounded-lg p-14"> <!-- Increased padding -->
-                <h2 class="text-3xl font-bold mb-14 text-center text-white">About StockSense</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-16">
-                    <div class="space-y-6">
-                        <div class="glass-card p-6 rounded-lg">
-                            <h3 class="text-xl font-bold text-blue-400 mb-4">Our Mission</h3>
-                            <p class="text-gray-300 leading-relaxed">
-                                StockSense is dedicated to empowering investors with real-time market insights and data-driven predictions. We aim to make stock market analysis accessible to everyone, from beginners to experienced traders.
-                            </p>
-                        </div>
-                        <div class="glass-card p-6 rounded-lg">
-                            <h3 class="text-xl font-bold text-blue-400 mb-4">What We Offer</h3>
-                            <ul class="text-gray-300 space-y-3">
-                                <li class="flex items-center">
-                                    <svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    Real-time market data and analysis
-                                </li>
-                                <li class="flex items-center">
-                                    <svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    Expert insights and predictions
-                                </li>
-                                <li class="flex items-center">
-                                    <svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    Curated stock bundles
-                                </li>
-                                <li class="flex items-center">
-                                    <svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    Latest IPO updates
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="space-y-6">
-                        <div class="glass-card p-6 rounded-lg">
-                            <h3 class="text-xl font-bold text-blue-400 mb-4">Why Choose Us</h3>
-                            <div class="space-y-4">
-                                <div class="flex items-start">
-                                    <div class="bg-blue-400/20 p-2 rounded-lg mr-4">
-                                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-bold text-white mb-1">Accurate Predictions</h4>
-                                        <p class="text-gray-300">Data-driven analysis using advanced algorithms</p>
-                                    </div>
-                                </div>
-                                <div class="flex items-start">
-                                    <div class="bg-purple-400/20 p-2 rounded-lg mr-4">
-                                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-bold text-white mb-1">Real-Time Updates</h4>
-                                        <p class="text-gray-300">Stay informed with instant market movements</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="glass-card p-6 rounded-lg">
-                            <h3 class="text-xl font-bold text-blue-400 mb-4">Our Commitment</h3>
-                            <p class="text-gray-300 leading-relaxed">
-                                We are committed to providing accurate, timely, and actionable insights to help you make informed investment decisions. Our platform combines cutting-edge technology with expert analysis to deliver the best possible service.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Features Bundles Section -->
-        <div id="feature-bundles" class="container mx-auto px-4 py-16 scroll-mt-20">
-            <div class="glass-effect rounded-lg p-12">
-                <h2 class="text-3xl font-bold mb-12 text-center text-white">Featured Bundles</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-                    <!-- Efficient Banks Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-blue-100 rounded-xl">
-                            <svg class="w-16 h-16 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Efficient Banks</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Top performing banking stocks with stable growth and consistent dividends</p>
-                        </div>
-                    </div>
-
-                    <!-- Rising Stars Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-yellow-100 rounded-xl">
-                            <svg class="w-16 h-16 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Rising Stars</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Emerging companies with exceptional growth potential</p>
-                        </div>
-                    </div>
-
-                    <!-- Debt Independent Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-green-100 rounded-xl">
-                            <svg class="w-16 h-16 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Debt Independent</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Companies with strong balance sheets and minimal debt</p>
-                        </div>
-                    </div>
-
-                    <!-- Institution Favorites Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-purple-100 rounded-xl">
-                            <svg class="w-16 h-16 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Institution Favorites</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Stocks preferred by major institutional investors</p>
-                        </div>
-                    </div>
-
-                    <!-- Tech Leaders Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-indigo-100 rounded-xl">
-                            <svg class="w-16 h-16 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Tech Leaders</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Top-tier technology companies leading digital innovation</p>
-                        </div>
-                    </div>
-
-                    <!-- Dividend Kings Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-yellow-100 rounded-xl">
-                            <svg class="w-16 h-16 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Dividend Kings</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Companies with consistent dividend growth over decades</p>
-                        </div>
-                    </div>
-
-                    <!-- Green Energy Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-emerald-100 rounded-xl">
-                            <svg class="w-16 h-16 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Green Energy</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Sustainable and renewable energy sector investments</p>
-                        </div>
-                    </div>
-
-                    <!-- Infrastructure Giants Bundle -->
-                    <div class="glass-card rounded-lg p-10 hover:shadow-2xl transition-all duration-300 bundle-card cursor-pointer">
-                        <div class="bundle-icon bg-orange-100 rounded-xl">
-                            <svg class="w-16 h-16 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                        </div>
-                        <div class="bundle-content text-center">
-                            <h3 class="text-2xl font-bold text-white mb-4">Infrastructure Giants</h3>
-                            <p class="text-gray-300 text-base text-center leading-relaxed">Major companies in construction and infrastructure development</p>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-
-        <!-- Super Investors Section -->
-        <div id="super-investors" class="container mx-auto px-4 py-16 scroll-mt-20">
-            <div class="glass-effect rounded-lg p-8">
-                <h2 class="text-3xl font-bold mb-8 text-center text-white">Super Investors</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <!-- Investor cards - adjusting size and spacing -->
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="investor-image-container w-24 h-24 mx-auto mb-4">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Warren_Buffett_KU_Visit.jpg/220px-Warren_Buffett_KU_Visit.jpg" alt="Warren Buffett" class="w-full h-full rounded-full object-cover shadow-lg">
-                            <div class="absolute inset-0 rounded-full bg-gradient-to-b from-transparent to-black/50"></div>
-                        </div>
-                        <div class="text-center">
-                            <h3 class="text-xl font-bold text-white mb-2">Warren Buffett</h3>
-                            <p class="text-blue-400 text-sm mb-2">Berkshire Hathaway</p>
-                            <p class="text-gray-300 text-sm leading-relaxed">Known for value investing and long-term growth strategies</p>
-                        </div>
-                    </div>
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="investor-image-container w-24 h-24 mx-auto mb-4">
-                            <img src="https://static.toiimg.com/thumb/msid-93519053,width-400,resizemode-4/93519053.jpg" alt="Rakesh Jhunjhunwala" onerror="this.src='https://img.etimg.com/thumb/width-640,height-480,imgsize-56196,resizemode-75,msid-93519169/rakesh-jhunjhunwala-passes-away-rare-pictures-of-the-big-bull.jpg'" class="w-full h-full rounded-full object-cover shadow-lg">
-                            <div class="absolute inset-0 rounded-full bg-gradient-to-b from-transparent to-black/50"></div>
-                        </div>
-                        <div class="text-center">
-                            <h3 class="text-xl font-bold text-white mb-2">Rakesh Jhunjhunwala</h3>
-                            <p class="text-blue-400 text-sm mb-2">RARE Enterprises</p>
-                            <p class="text-gray-300 text-sm leading-relaxed">India's most successful equity investor</p>
-                        </div>
-                    </div>
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="investor-image-container w-24 h-24 mx-auto mb-4">
-                            <img src="https://img.etimg.com/photo/msid-88735274/dolly-khanna.jpg" alt="Dolly Khanna" class="w-full h-full rounded-full object-cover shadow-lg">
-                            <div class="absolute inset-0 rounded-full bg-gradient-to-b from-transparent to-black/50"></div>
-                        </div>
-                        <div class="text-center">
-                            <h3 class="text-xl font-bold text-white mb-2">Dolly Khanna</h3>
-                            <p class="text-blue-400 text-sm mb-2">Individual Investor</p>
-                            <p class="text-gray-300 text-sm leading-relaxed">Famous for identifying multibagger stocks</p>
-                        </div>
-                    </div>
-                    <div class="glass-card rounded-lg p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="investor-image-container w-24 h-24 mx-auto mb-4">
-                            <img src="https://img.etimg.com/thumb/width-640,height-480,imgsize-144

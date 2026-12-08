@@ -1,13 +1,329 @@
 {% extends "base.html" %}
 {% block title %}Dashboard - StockSense{% endblock %}
+
 {% block content %}
-<div class="container mx-auto py-10">
-    <div class="bg-white/80 rounded-lg shadow-lg p-8 max-w-2xl mx-auto mt-10">
-        <h1 class="text-3xl font-bold text-center mb-6 text-blue-900">Welcome to your Dashboard</h1>
-        <p class="text-lg text-center text-gray-700 mb-4">You are now signed in. Here you can view your account details, market insights, and more features coming soon!</p>
-        <div class="text-center mt-8">
-            <a href="{{ url_for('logout') }}" class="inline-block px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">Logout</a>
+{% set display_name = session.get('username') or (session.get('user_email', '').split('@')[0] if session.get('user_email') else 'Investor') %}
+{% set user_email = session.get('user_email') or '' %}
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+    <!-- Account Command Header -->
+    <div class="ss-card p-6 sm:p-8 relative overflow-hidden">
+        <div class="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" aria-hidden="true"></div>
+        <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div class="flex items-start sm:items-center gap-4 sm:gap-5">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-2xl font-extrabold shadow-lg shadow-emerald-600/25 shrink-0">
+                    {{ display_name[0] | upper }}
+                </div>
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="ss-badge-gain">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                            Active Session
+                        </span>
+                        <span class="ss-badge-neutral font-mono text-[11px]">NSE &middot; NASDAQ</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        Welcome back, <span class="text-emerald-600 dark:text-emerald-400">{{ display_name }}</span>
+                    </h1>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        {% if user_email %}
+                        Signed in as <span class="font-mono text-slate-800 dark:text-slate-200">{{ user_email }}</span> &mdash; full access to AI predictions &amp; company terminals.
+                        {% else %}
+                        Your StockSense intelligence workspace is ready.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <a href="{{ url_for('predict') }}" class="ss-btn-primary">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                    <span>Launch Predictor</span>
+                </a>
+                <a href="{{ url_for('logout') }}"
+                   class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-300 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span>Logout</span>
+                </a>
+            </div>
         </div>
     </div>
-</div>
+
+    <!-- Live Pulse & Account Summary Strip -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Access Tier Card -->
+        <div class="ss-card p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Workspace Tier</span>
+                <span class="ss-badge-gain">Unlocked</span>
+            </div>
+            <div>
+                <p class="text-lg font-bold text-slate-900 dark:text-white">Hybrid AI Analytics</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    XGBoost + LSTM multi-day price models, company deep-dives, and Brave-enriched AI research.
+                </p>
+            </div>
+            <div class="pt-3 border-t border-slate-200/70 dark:border-emerald-500/10 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Models Ready</span>
+                <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">XGBoost &middot; LSTM</span>
+            </div>
+        </div>
+
+        <!-- Live Top Gainer Snapshot -->
+        <div class="ss-card p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Top Gainer Pulse</span>
+                <span id="dashGainerBadge" class="ss-badge-gain">--</span>
+            </div>
+            <div>
+                <p id="dashGainerSymbol" class="text-xl font-extrabold font-mono text-slate-900 dark:text-white">Loading...</p>
+                <p id="dashGainerPrice" class="text-sm font-mono text-slate-600 dark:text-slate-300 mt-0.5">Fetching live NSE feed</p>
+            </div>
+            <div class="pt-3 border-t border-slate-200/70 dark:border-emerald-500/10 flex items-center justify-between text-xs">
+                <span id="dashPulseTime" class="text-slate-500 dark:text-slate-400 font-mono">Live Feed</span>
+                <a href="{{ url_for('top_gainers') }}" class="font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">
+                    View Gainers &rarr;
+                </a>
+            </div>
+        </div>
+
+        <!-- Live Top Loser Snapshot -->
+        <div class="ss-card p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Pullback Watch</span>
+                <span id="dashLoserBadge" class="ss-badge-loss">--</span>
+            </div>
+            <div>
+                <p id="dashLoserSymbol" class="text-xl font-extrabold font-mono text-slate-900 dark:text-white">Loading...</p>
+                <p id="dashLoserPrice" class="text-sm font-mono text-slate-600 dark:text-slate-300 mt-0.5">Fetching live NSE feed</p>
+            </div>
+            <div class="pt-3 border-t border-slate-200/70 dark:border-emerald-500/10 flex items-center justify-between text-xs">
+                <span class="text-slate-500 dark:text-slate-400 font-mono">Dip Monitor</span>
+                <a href="{{ url_for('top_losers') }}" class="font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300">
+                    View Losers &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Terminal Modules Grid -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Intelligence Modules</h2>
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Quick Navigation</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Module 1: Predict -->
+            <a href="{{ url_for('predict') }}"
+               class="ss-card p-6 group hover:border-emerald-500/45 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center ring-1 ring-emerald-600/20 dark:ring-emerald-400/25">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            AI Stock Forecasts
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            Search NSE &amp; NASDAQ equities, inspect historical price curves, and run multi-day ML forecasts.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    Open Predictor <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </span>
+            </a>
+
+            <!-- Module 2: AI Chatbot -->
+            <a href="{{ url_for('chatbot') }}"
+               class="ss-card p-6 group hover:border-emerald-500/45 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center ring-1 ring-emerald-600/20 dark:ring-emerald-400/25">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            AI Market Assistant
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            Ask natural-language questions about fundamentals, catalysts, and live search-backed stock news.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    Ask Assistant <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </span>
+            </a>
+
+            <!-- Module 3: Market News -->
+            <a href="{{ url_for('news') }}"
+               class="ss-card p-6 group hover:border-emerald-500/45 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center ring-1 ring-emerald-600/20 dark:ring-emerald-400/25">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            Financial Newsroom
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            Stay ahead with curated Indian &amp; global financial headlines from trusted market publications.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    Read Headlines <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </span>
+            </a>
+
+            <!-- Module 4: Top Gainers -->
+            <a href="{{ url_for('top_gainers') }}"
+               class="ss-card p-6 group hover:border-emerald-500/45 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center ring-1 ring-emerald-600/20 dark:ring-emerald-400/25">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            Top Gainers
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            Track breakout momentum leaders with real-time percentage gains and trading volume metrics.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    Explore Gainers <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </span>
+            </a>
+
+            <!-- Module 5: Top Losers -->
+            <a href="{{ url_for('top_losers') }}"
+               class="ss-card p-6 group hover:border-rose-500/40 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-rose-500/10 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center ring-1 ring-rose-500/20 dark:ring-rose-400/25">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
+                            Top Losers
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            Monitor steepest intraday pullbacks and evaluate potential oversold opportunities.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
+                    Explore Losers <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </span>
+            </a>
+
+            <!-- Module 6: Market Overview -->
+            <a href="{{ url_for('index') }}"
+               class="ss-card p-6 group hover:border-emerald-500/45 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center ring-1 ring-emerald-600/20 dark:ring-emerald-400/25">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            Market Overview
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            Return to the main terminal for instant stock search, benchmark indices, and market pulse.
+                        </p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    Go to Home <span class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </span>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var gSym = document.getElementById('dashGainerSymbol');
+        var gPrice = document.getElementById('dashGainerPrice');
+        var gBadge = document.getElementById('dashGainerBadge');
+        var lSym = document.getElementById('dashLoserSymbol');
+        var lPrice = document.getElementById('dashLoserPrice');
+        var lBadge = document.getElementById('dashLoserBadge');
+        var pulseTime = document.getElementById('dashPulseTime');
+
+        function fmtPct(val) {
+            if (val === undefined || val === null || val === '') return '--';
+            var num = parseFloat(String(val).replace('%', ''));
+            if (isNaN(num)) return String(val);
+            return (num >= 0 ? '+' : '') + num.toFixed(2) + '%';
+        }
+
+        function fmtPrice(item) {
+            var raw = item.price !== undefined ? item.price : (item.current_price !== undefined ? item.current_price : item.ltp);
+            if (raw === undefined || raw === null) return 'Live Mover';
+            var num = parseFloat(String(raw).replace(/,/g, ''));
+            if (isNaN(num)) return String(raw);
+            return 'INR ' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        fetch('/api/market-movers')
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+            .then(function (data) {
+                var topG = data && data.gainers && data.gainers.length ? data.gainers[0] : null;
+                var topL = data && data.losers && data.losers.length ? data.losers[0] : null;
+
+                if (topG) {
+                    if (gSym) gSym.textContent = topG.symbol || topG.name || 'NSE Leader';
+                    if (gPrice) gPrice.textContent = fmtPrice(topG);
+                    if (gBadge) gBadge.textContent = fmtPct(topG.change_percent !== undefined ? topG.change_percent : topG.change);
+                } else {
+                    if (gSym) gSym.textContent = 'NIFTY Movers';
+                    if (gPrice) gPrice.textContent = 'Open Gainers feed';
+                    if (gBadge) gBadge.textContent = 'Live';
+                }
+
+                if (topL) {
+                    if (lSym) lSym.textContent = topL.symbol || topL.name || 'NSE Pullback';
+                    if (lPrice) lPrice.textContent = fmtPrice(topL);
+                    if (lBadge) lBadge.textContent = fmtPct(topL.change_percent !== undefined ? topL.change_percent : topL.change);
+                } else {
+                    if (lSym) lSym.textContent = 'NIFTY Pullbacks';
+                    if (lPrice) lPrice.textContent = 'Open Losers feed';
+                    if (lBadge) lBadge.textContent = 'Watch';
+                }
+
+                if (pulseTime && data && data.timestamp) {
+                    pulseTime.textContent = 'Updated ' + data.timestamp;
+                }
+            })
+            .catch(function () {
+                if (gSym) gSym.textContent = 'Market Gainers';
+                if (gPrice) gPrice.textContent = 'View full momentum table';
+                if (gBadge) gBadge.textContent = 'NSE';
+                if (lSym) lSym.textContent = 'Market Losers';
+                if (lPrice) lPrice.textContent = 'View full pullback table';
+                if (lBadge) lBadge.textContent = 'NSE';
+            });
+    })();
+</script>
 {% endblock %}

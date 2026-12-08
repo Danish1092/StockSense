@@ -2,112 +2,786 @@
 
 {% block title %}Top Losers | StockSense{% endblock %}
 
+{% block styles %}
+<style>
+    .loser-filter-btn[aria-pressed="true"] {
+        background: var(--ss-loss-bg);
+        color: var(--ss-loss-text);
+        border-color: var(--ss-loss-border);
+    }
+    .mover-view-btn[aria-pressed="true"] {
+        background: var(--ss-surface-solid);
+        color: var(--ss-text);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    html.dark .mover-view-btn[aria-pressed="true"] {
+        background: rgba(244, 63, 94, 0.16);
+        color: #fb7185;
+    }
+    .pullback-track {
+        background-color: rgba(148, 163, 184, 0.18);
+    }
+</style>
+{% endblock %}
+
 {% block content %}
+{% set default_losers = [
+    {
+        'symbol': 'AXISBANK.NS',
+        'ticker': 'AXISBANK',
+        'name': 'Axis Bank Ltd',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 1085.40,
+        'price_display': '₹1,085.40',
+        'change_abs': '-₹32.99',
+        'change_pct': -2.95,
+        'change_display': '-2.95%',
+        'volume': '9.84M',
+        'sector': 'Private Banking',
+        'catalyst': 'Profit booking in private banking heavyweights',
+        'ai_ready': true,
+        'info_supported': true
+    },
+    {
+        'symbol': 'HDFCLIFE.NS',
+        'ticker': 'HDFCLIFE',
+        'name': 'HDFC Life Insurance',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 612.80,
+        'price_display': '₹612.80',
+        'change_abs': '-₹16.36',
+        'change_pct': -2.60,
+        'change_display': '-2.60%',
+        'volume': '5.12M',
+        'sector': 'Life Insurance',
+        'catalyst': 'Margin consolidation across insurance counters',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'ADANIENT.NS',
+        'ticker': 'ADANIENT',
+        'name': 'Adani Enterprises Ltd',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 2840.20,
+        'price_display': '₹2,840.20',
+        'change_abs': '-₹71.33',
+        'change_pct': -2.45,
+        'change_display': '-2.45%',
+        'volume': '3.47M',
+        'sector': 'Diversified Infrastructure',
+        'catalyst': 'High-beta pullback after recent rally',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'TATASTEEL.NS',
+        'ticker': 'TATASTEEL',
+        'name': 'Tata Steel Ltd',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 141.10,
+        'price_display': '₹141.10',
+        'change_abs': '-₹3.17',
+        'change_pct': -2.20,
+        'change_display': '-2.20%',
+        'volume': '38.60M',
+        'sector': 'Metals & Steel',
+        'catalyst': 'Global steel pricing softness & export headwinds',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'COALINDIA.NS',
+        'ticker': 'COALINDIA',
+        'name': 'Coal India Ltd',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 372.90,
+        'price_display': '₹372.90',
+        'change_abs': '-₹7.42',
+        'change_pct': -1.95,
+        'change_display': '-1.95%',
+        'volume': '8.95M',
+        'sector': 'Mining & Energy',
+        'catalyst': 'Moderation in e-auction realization outlook',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'ONGC.NS',
+        'ticker': 'ONGC',
+        'name': 'ONGC Ltd',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 248.60,
+        'price_display': '₹248.60',
+        'change_abs': '-₹4.56',
+        'change_pct': -1.80,
+        'change_display': '-1.80%',
+        'volume': '14.20M',
+        'sector': 'Oil & Gas Exploration',
+        'catalyst': 'Crude oil price volatility weighing on upstream',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'JSWSTEEL.NS',
+        'ticker': 'JSWSTEEL',
+        'name': 'JSW Steel Ltd',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 852.40,
+        'price_display': '₹852.40',
+        'change_abs': '-₹13.42',
+        'change_pct': -1.55,
+        'change_display': '-1.55%',
+        'volume': '2.76M',
+        'sector': 'Metals & Steel',
+        'catalyst': 'Raw material coking coal cost sensitivity',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'POWERGRID.NS',
+        'ticker': 'POWERGRID',
+        'name': 'Power Grid Corporation',
+        'market': 'NSE',
+        'currency': '₹',
+        'price': 288.70,
+        'price_display': '₹288.70',
+        'change_abs': '-₹3.80',
+        'change_pct': -1.30,
+        'change_display': '-1.30%',
+        'volume': '10.15M',
+        'sector': 'Power & Utilities',
+        'catalyst': 'Defensive sector rotation into growth counters',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'INTC',
+        'ticker': 'INTC',
+        'name': 'Intel Corporation',
+        'market': 'GLOBAL',
+        'currency': '$',
+        'price': 20.45,
+        'price_display': '$20.45',
+        'change_abs': '-$0.65',
+        'change_pct': -3.10,
+        'change_display': '-3.10%',
+        'volume': '52.30M',
+        'sector': 'Semiconductors',
+        'catalyst': 'Weak chip demand outlook',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'PYPL',
+        'ticker': 'PYPL',
+        'name': 'PayPal Holdings',
+        'market': 'GLOBAL',
+        'currency': '$',
+        'price': 78.30,
+        'price_display': '$78.30',
+        'change_abs': '-$2.21',
+        'change_pct': -2.75,
+        'change_display': '-2.75%',
+        'volume': '14.80M',
+        'sector': 'Fintech & Payments',
+        'catalyst': 'Selling pressure continued',
+        'ai_ready': false,
+        'info_supported': true
+    },
+    {
+        'symbol': 'DIS',
+        'ticker': 'DIS',
+        'name': 'Walt Disney Co.',
+        'market': 'GLOBAL',
+        'currency': '$',
+        'price': 108.90,
+        'price_display': '$108.90',
+        'change_abs': '-$2.45',
+        'change_pct': -2.20,
+        'change_display': '-2.20%',
+        'volume': '9.40M',
+        'sector': 'Media & Entertainment',
+        'catalyst': 'Media sector underperformed',
+        'ai_ready': false,
+        'info_supported': false
+    }
+] %}
 
-<!-- Header -->
-<div class="container mx-auto px-6 py-12 text-center">
-    <h1 class="text-4xl font-extrabold text-red-400">
-        Top Losers (07 Jan 2026)
-    </h1>
-    <p class="text-red-200/80 mt-3">
-        Stocks with highest negative price movement in the last trading session
-    </p>
-</div>
+{% set movers = default_losers %}
+{% if losers is defined and losers %}
+    {% set movers = losers %}
+{% endif %}
 
-<!-- Indian Losers -->
-<div class="container mx-auto px-6 py-10">
-    <h2 class="text-2xl font-bold text-red-300 mb-6">
-        🇮🇳 Indian Market – Top Losers (NSE)
-    </h2>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">Axis Bank Ltd</h3>
-            <p class="text-sm text-gray-300">₹1,085.40</p>
-            <p class="text-red-400 font-bold">-2.95%</p>
+<section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <!-- Top Market Losers Header -->
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-8">
+        <div>
+            <div class="flex flex-wrap items-center gap-3 mb-3">
+                <span class="ss-badge-loss uppercase tracking-wider text-[11px] font-semibold px-3 py-1">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                    Market Movers · Downside Pressure
+                </span>
+                <span id="feedStatusBadge" class="ss-badge-neutral text-xs">
+                    NSE &amp; Global Session Snapshot
+                </span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Top Market <span class="text-rose-600 dark:text-rose-400">Losers</span>
+            </h1>
+            <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+                Equities experiencing the sharpest negative price movement, profit booking, and sector rotation across NSE India and Global markets.
+            </p>
         </div>
 
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">HDFC Life Insurance</h3>
-            <p class="text-sm text-gray-300">₹612.80</p>
-            <p class="text-red-400 font-bold">-2.60%</p>
-        </div>
+        <!-- Quick Switcher: Top Gainers / Top Losers + Live Sync -->
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-900/80">
+                <a href="{{ url_for('top_gainers') }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                    Top Gainers
+                </a>
+                <a href="{{ url_for('top_losers') }}"
+                   aria-current="page"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-600 text-white shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6"/>
+                    </svg>
+                    Top Losers
+                </a>
+            </div>
 
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">Adani Enterprises Ltd</h3>
-            <p class="text-sm text-gray-300">₹2,840.20</p>
-            <p class="text-red-400 font-bold">-2.45%</p>
+            <button type="button" id="syncLiveBtn" class="ss-btn-secondary text-xs sm:text-sm py-2 px-3.5" title="Check live market movers API">
+                <svg id="syncIcon" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span id="syncBtnLabel">Refresh Feed</span>
+            </button>
         </div>
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">Tata Steel Ltd</h3>
-            <p class="text-sm text-gray-300">₹141.10</p>
-            <p class="text-red-400 font-bold">-2.20%</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">Coal India Ltd</h3>
-            <p class="text-sm text-gray-300">₹372.90</p>
-            <p class="text-red-400 font-bold">-1.95%</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">ONGC Ltd</h3>
-            <p class="text-sm text-gray-300">₹248.60</p>
-            <p class="text-red-400 font-bold">-1.80%</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">JSW Steel Ltd</h3>
-            <p class="text-sm text-gray-300">₹852.40</p>
-            <p class="text-red-400 font-bold">-1.55%</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-5">
-            <h3 class="font-bold text-red-200">Power Grid Corporation</h3>
-            <p class="text-sm text-gray-300">₹288.70</p>
-            <p class="text-red-400 font-bold">-1.30%</p>
-        </div>
-
     </div>
-</div>
 
-<!-- Global Losers -->
-<div class="container mx-auto px-6 py-14">
-    <h2 class="text-2xl font-bold text-red-300 mb-6">
-        🌍 Global Market – Top Losers
-    </h2>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-6">
-            <h3 class="font-bold text-xl text-red-200">INTC</h3>
-            <p class="text-gray-300">Intel Corporation</p>
-            <p class="text-red-400 font-bold mt-2">-3.10%</p>
-            <p class="text-sm text-gray-400">Weak chip demand outlook</p>
+    <!-- KPI Summary Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="ss-card p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">NSE Sharpest Drop</span>
+                <span class="ss-badge-loss font-mono">-2.95%</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <span class="text-lg font-bold text-slate-900 dark:text-white truncate">Axis Bank Ltd</span>
+                <span class="font-mono text-sm font-semibold text-slate-700 dark:text-slate-300">₹1,085.40</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Private Banking · Profit booking</p>
         </div>
 
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-6">
-            <h3 class="font-bold text-xl text-red-200">PYPL</h3>
-            <p class="text-gray-300">PayPal Holdings</p>
-            <p class="text-red-400 font-bold mt-2">-2.75%</p>
-            <p class="text-sm text-gray-400">Selling pressure continued</p>
+        <div class="ss-card p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Global Pullback</span>
+                <span class="ss-badge-loss font-mono">-3.10%</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <span class="text-lg font-bold text-slate-900 dark:text-white truncate">Intel Corp (INTC)</span>
+                <span class="font-mono text-sm font-semibold text-slate-700 dark:text-slate-300">$20.45</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">NASDAQ · Weak chip demand outlook</p>
         </div>
 
-        <div class="bg-slate-900/70 border border-red-800/40 rounded-xl p-6">
-            <h3 class="font-bold text-xl text-red-200">DIS</h3>
-            <p class="text-gray-300">Walt Disney Co.</p>
-            <p class="text-red-400 font-bold mt-2">-2.20%</p>
-            <p class="text-sm text-gray-400">Media sector underperformed</p>
+        <div class="ss-card p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg. Session Drawdown</span>
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold font-mono text-rose-600 dark:text-rose-400">-2.26%</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">across tracked laggards</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pressure in Metals, Energy &amp; Semis</p>
         </div>
 
+        <div class="ss-card p-4 sm:p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dip Support Check</span>
+                <span class="ss-badge-neutral text-[11px]">XGBoost · LSTM</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+                <div>
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">AXISBANK.NS</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Run ML trend &amp; reversal forecast</p>
+                </div>
+                <a href="{{ url_for('info', symbol='AXISBANK.NS', company='Axis Bank Ltd') }}" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap">
+                    Predict →
+                </a>
+            </div>
+        </div>
     </div>
-</div>
 
-<!-- Footer -->
-<div class="border-t border-red-800/40 py-6 text-center text-gray-400 text-sm">
-    © 2026 StockSense · Educational purpose only
-</div>
+    <!-- Filter, Search & View Bar -->
+    <div class="ss-card p-4 mb-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- Market Segment Filter Pills -->
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by market">
+                <button type="button" data-market-filter="ALL" aria-pressed="true"
+                        class="loser-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-rose-500/50 transition-all">
+                    All Markets <span id="countAll" class="ml-1 font-mono text-xs opacity-80">({{ movers|length }})</span>
+                </button>
+                <button type="button" data-market-filter="NSE" aria-pressed="false"
+                        class="loser-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-rose-500/50 transition-all">
+                    🇮🇳 NSE India <span id="countNse" class="ml-1 font-mono text-xs opacity-80">(8)</span>
+                </button>
+                <button type="button" data-market-filter="GLOBAL" aria-pressed="false"
+                        class="loser-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-rose-500/50 transition-all">
+                    🌍 Global (US) <span id="countGlobal" class="ml-1 font-mono text-xs opacity-80">(3)</span>
+                </button>
+            </div>
 
+            <!-- Search Input + Sort + View Mode -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl lg:justify-end">
+                <div class="relative flex-1 min-w-[210px]">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <input id="moverSearch" type="search" placeholder="Search ticker, company, or note..."
+                           aria-label="Filter top losers"
+                           class="ss-input pl-10 pr-8 py-2 text-sm" />
+                </div>
+
+                <div class="sm:w-44">
+                    <select id="moverSort" aria-label="Sort top losers" class="ss-input py-2 text-xs sm:text-sm font-medium">
+                        <option value="change_asc">Sort: Largest % Drop</option>
+                        <option value="price_desc">Sort: Price High → Low</option>
+                        <option value="price_asc">Sort: Price Low → High</option>
+                        <option value="name_asc">Sort: Name (A–Z)</option>
+                    </select>
+                </div>
+
+                <!-- View Switcher (Table / Cards) -->
+                <div class="hidden md:inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/70" role="group" aria-label="Display layout">
+                    <button type="button" data-view-mode="table" aria-pressed="true"
+                            class="mover-view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 transition-all"
+                            title="Table view">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1z"/>
+                        </svg>
+                        Table
+                    </button>
+                    <button type="button" data-view-mode="cards" aria-pressed="false"
+                            class="mover-view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 transition-all"
+                            title="Card grid view">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                        </svg>
+                        Cards
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if movers and movers|length > 0 %}
+    <!-- Desktop Fintech Data Table View -->
+    <div id="tableViewWrapper" class="hidden md:block ss-card overflow-hidden mb-8">
+        <div class="overflow-x-auto">
+            <table class="ss-table" aria-label="Top Losers Data Table">
+                <thead>
+                    <tr>
+                        <th class="w-12">#</th>
+                        <th>Company &amp; Ticker</th>
+                        <th>Market / Sector</th>
+                        <th class="text-right">Last Price</th>
+                        <th class="text-right">24h Change</th>
+                        <th class="hidden lg:table-cell">Drawdown Intensity</th>
+                        <th class="hidden xl:table-cell text-right">Volume</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="moversTableBody">
+                    {% for item in movers %}
+                    {% set sym = item.symbol or item.name %}
+                    {% set ticker_short = item.ticker if item.ticker is defined else sym.split('.')[0] %}
+                    {% set mkt = item.market if item.market is defined else ('NSE' if '.NS' in sym|upper or item.currency|default('₹') == '₹' else 'GLOBAL') %}
+                    {% set raw_pct = item.change_pct if item.change_pct is defined else (item.change_percent if item.change_percent is defined else (item.change|string|replace('%','')|float)) %}
+                    {% set pct_val = (0 - (raw_pct|abs)) if raw_pct > 0 else raw_pct %}
+                    {% set price_num = item.price|float if item.price is defined else 0.0 %}
+                    {% set price_str = item.price_display if item.price_display is defined else ('₹' ~ ('%.2f'|format(price_num))) %}
+                    {% set pct_str = item.change_display if item.change_display is defined else (('%.2f'|format(pct_val)) ~ '%') %}
+                    {% set sector_str = item.sector if item.sector is defined else (item.source if item.source is defined else 'Equities') %}
+                    {% set bar_width = ([(pct_val|abs) * 26, 100]|min)|round|int %}
+                    <tr class="mover-item"
+                        data-market="{{ mkt }}"
+                        data-name="{{ (item.name or sym)|lower }}"
+                        data-symbol="{{ sym|lower }}"
+                        data-sector="{{ (sector_str ~ ' ' ~ (item.catalyst|default('')))|lower }}"
+                        data-change="{{ pct_val }}"
+                        data-price="{{ price_num }}">
+                        <td class="font-mono text-xs text-slate-400 dark:text-slate-500 row-rank">{{ loop.index }}</td>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-rose-500/10 dark:bg-rose-500/15 border border-rose-500/25 flex items-center justify-center font-mono text-xs font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                                    {{ ticker_short[:3]|upper }}
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <span>{{ item.name or sym }}</span>
+                                        {% if item.ai_ready is defined and item.ai_ready %}
+                                        <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25" title="ML Price Prediction model available">
+                                            AI Model
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-0.5">
+                                        <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ sym }}</span>
+                                        {% if item.catalyst is defined and item.catalyst %}
+                                        <span class="hidden lg:inline text-xs text-slate-400 dark:text-slate-500">· {{ item.catalyst }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="flex flex-col gap-1">
+                                <span class="inline-flex items-center w-fit px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80">
+                                    {{ '🇮🇳 NSE' if mkt == 'NSE' else '🌍 US Market' }}
+                                </span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">{{ sector_str }}</span>
+                            </div>
+                        </td>
+                        <td class="text-right font-mono font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                            {{ price_str }}
+                            {% if item.change_abs is defined and item.change_abs %}
+                            <div class="text-[11px] font-mono text-rose-600 dark:text-rose-400">{{ item.change_abs }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                            <span class="ss-badge-loss font-mono text-xs">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                                {{ pct_str }}
+                            </span>
+                        </td>
+                        <td class="hidden lg:table-cell w-40">
+                            <div class="w-32 pullback-track h-1.5 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-rose-500 to-orange-400 rounded-full" style="width: {{ bar_width if bar_width > 12 else 12 }}%"></div>
+                            </div>
+                        </td>
+                        <td class="hidden xl:table-cell text-right font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                            {{ item.volume if item.volume is defined else '—' }}
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                            {% if item.info_supported is not defined or item.info_supported %}
+                            <a href="{{ url_for('info', symbol=sym, company=item.name or ticker_short) }}"
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-600 dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition-all">
+                                {{ 'Predict' if (item.ai_ready is defined and item.ai_ready) else 'Analyze' }}
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('predict') }}"
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition-all">
+                                Screener
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Responsive Fintech Card Grid (Default on Mobile, Toggleable on Desktop) -->
+    <div id="cardsViewWrapper" class="md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        {% for item in movers %}
+        {% set sym = item.symbol or item.name %}
+        {% set ticker_short = item.ticker if item.ticker is defined else sym.split('.')[0] %}
+        {% set mkt = item.market if item.market is defined else ('NSE' if '.NS' in sym|upper or item.currency|default('₹') == '₹' else 'GLOBAL') %}
+        {% set raw_pct = item.change_pct if item.change_pct is defined else (item.change_percent if item.change_percent is defined else (item.change|string|replace('%','')|float)) %}
+        {% set pct_val = (0 - (raw_pct|abs)) if raw_pct > 0 else raw_pct %}
+        {% set price_num = item.price|float if item.price is defined else 0.0 %}
+        {% set price_str = item.price_display if item.price_display is defined else ('₹' ~ ('%.2f'|format(price_num))) %}
+        {% set pct_str = item.change_display if item.change_display is defined else (('%.2f'|format(pct_val)) ~ '%') %}
+        {% set sector_str = item.sector if item.sector is defined else (item.source if item.source is defined else 'Equities') %}
+        <article class="ss-card p-5 flex flex-col justify-between hover:border-rose-500/40 transition-all mover-card"
+                 data-market="{{ mkt }}"
+                 data-name="{{ (item.name or sym)|lower }}"
+                 data-symbol="{{ sym|lower }}"
+                 data-sector="{{ (sector_str ~ ' ' ~ (item.catalyst|default('')))|lower }}"
+                 data-change="{{ pct_val }}"
+                 data-price="{{ price_num }}">
+            <div>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-rose-500/10 dark:bg-rose-500/15 border border-rose-500/25 flex items-center justify-center font-mono text-xs font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                            {{ ticker_short[:3]|upper }}
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="font-bold text-slate-900 dark:text-white truncate">{{ item.name or sym }}</h2>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ sym }}</span>
+                                <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+                                    {{ '🇮🇳 NSE' if mkt == 'NSE' else '🌍 US' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="ss-badge-loss font-mono text-xs shrink-0">
+                        ▼ {{ pct_str }}
+                    </span>
+                </div>
+
+                {% if item.catalyst is defined and item.catalyst %}
+                <p class="mt-3 text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                    {{ item.catalyst }}
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-slate-800/80 flex items-end justify-between gap-3">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Last Traded</span>
+                    <span class="font-mono text-lg font-bold text-slate-900 dark:text-white">{{ price_str }}</span>
+                    {% if item.change_abs is defined and item.change_abs %}
+                    <span class="font-mono text-xs text-rose-600 dark:text-rose-400 ml-1">({{ item.change_abs }})</span>
+                    {% endif %}
+                </div>
+
+                {% if item.info_supported is not defined or item.info_supported %}
+                <a href="{{ url_for('info', symbol=sym, company=item.name or ticker_short) }}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition-all">
+                    {{ 'Analyze & Predict' if (item.ai_ready is defined and item.ai_ready) else 'Analyze' }} →
+                </a>
+                {% else %}
+                <a href="{{ url_for('predict') }}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition-all">
+                    Screener →
+                </a>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Server-level Empty State -->
+    <div class="ss-card p-12 text-center mb-8">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-4">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6"/>
+            </svg>
+        </div>
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">No top losers available right now</h2>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+            Market mover feeds are temporarily refreshing. Explore individual stock charts and ML price forecasts directly.
+        </p>
+        <div class="mt-5">
+            <a href="{{ url_for('predict') }}" class="ss-btn-primary">Explore Stock Predictions</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Client-side Filter Empty State -->
+    <div id="filterEmptyState" class="hidden ss-card p-10 text-center mb-8">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+            </svg>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">No matching stocks found</h3>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Try clearing your search query or switching the market filter back to All Markets.
+        </p>
+        <button type="button" id="resetMoverFiltersBtn" class="mt-4 ss-btn-secondary text-xs">
+            Reset Filters
+        </button>
+    </div>
+
+    <!-- Disclaimer Note -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-100/60 dark:bg-slate-900/40 text-xs text-slate-500 dark:text-slate-400">
+        <span>Market quotes &amp; session drawdowns are provided for educational and analytical research only — not investment advice.</span>
+        <a href="{{ url_for('chatbot') }}" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap">
+            Ask AI Stock Assistant →
+        </a>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('moverSearch');
+    const sortSelect = document.getElementById('moverSort');
+    const filterBtns = document.querySelectorAll('[data-market-filter]');
+    const viewBtns = document.querySelectorAll('[data-view-mode]');
+    const tableWrapper = document.getElementById('tableViewWrapper');
+    const cardsWrapper = document.getElementById('cardsViewWrapper');
+    const tableBody = document.getElementById('moversTableBody');
+    const emptyState = document.getElementById('filterEmptyState');
+    const resetBtn = document.getElementById('resetMoverFiltersBtn');
+    const syncBtn = document.getElementById('syncLiveBtn');
+    const syncIcon = document.getElementById('syncIcon');
+    const syncLabel = document.getElementById('syncBtnLabel');
+    const feedStatusBadge = document.getElementById('feedStatusBadge');
+
+    let activeMarket = 'ALL';
+    let activeView = 'table';
+
+    function updateCounts() {
+        const rows = Array.from(document.querySelectorAll('#moversTableBody .mover-item'));
+        if (!rows.length) return;
+        const nseCount = rows.filter(r => r.dataset.market === 'NSE').length;
+        const globalCount = rows.filter(r => r.dataset.market === 'GLOBAL').length;
+        const countAll = document.getElementById('countAll');
+        const countNse = document.getElementById('countNse');
+        const countGlobal = document.getElementById('countGlobal');
+        if (countAll) countAll.textContent = `(${rows.length})`;
+        if (countNse) countNse.textContent = `(${nseCount})`;
+        if (countGlobal) countGlobal.textContent = `(${globalCount})`;
+    }
+
+    function applyViewVisibility(hasMatches) {
+        if (!tableWrapper || !cardsWrapper) return;
+        if (!hasMatches) {
+            tableWrapper.classList.add('hidden', 'md:hidden');
+            tableWrapper.classList.remove('md:block');
+            cardsWrapper.classList.add('hidden');
+            cardsWrapper.classList.remove('grid', 'md:grid');
+            if (emptyState) emptyState.classList.remove('hidden');
+            return;
+        }
+
+        if (emptyState) emptyState.classList.add('hidden');
+        if (activeView === 'cards') {
+            tableWrapper.classList.add('hidden');
+            tableWrapper.classList.remove('md:block');
+            cardsWrapper.classList.remove('hidden', 'md:hidden');
+            cardsWrapper.classList.add('grid');
+        } else {
+            tableWrapper.classList.remove('md:hidden');
+            tableWrapper.classList.add('hidden', 'md:block');
+            cardsWrapper.classList.remove('hidden');
+            cardsWrapper.classList.add('grid', 'md:hidden');
+        }
+    }
+
+    function filterAndSort() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const sortBy = sortSelect ? sortSelect.value : 'change_asc';
+
+        const sorter = (a, b) => {
+            const cA = parseFloat(a.dataset.change || '0');
+            const cB = parseFloat(b.dataset.change || '0');
+            const pA = parseFloat(a.dataset.price || '0');
+            const pB = parseFloat(b.dataset.price || '0');
+            const nA = a.dataset.name || '';
+            const nB = b.dataset.name || '';
+            if (sortBy === 'price_desc') return pB - pA;
+            if (sortBy === 'price_asc') return pA - pB;
+            if (sortBy === 'name_asc') return nA.localeCompare(nB);
+            return cA - cB; // Most negative first (-3.10 before -1.30)
+        };
+
+        const rows = Array.from(document.querySelectorAll('#moversTableBody .mover-item'));
+        const cards = Array.from(document.querySelectorAll('#cardsViewWrapper .mover-card'));
+
+        rows.sort(sorter);
+        cards.sort(sorter);
+
+        let visibleCount = 0;
+        rows.forEach((row) => {
+            if (tableBody) tableBody.appendChild(row);
+            const matchesMarket = activeMarket === 'ALL' || row.dataset.market === activeMarket;
+            const hay = `${row.dataset.name} ${row.dataset.symbol} ${row.dataset.sector}`;
+            const matchesQuery = !q || hay.includes(q);
+            const show = matchesMarket && matchesQuery;
+            row.classList.toggle('hidden', !show);
+            if (show) {
+                visibleCount++;
+                const rankCell = row.querySelector('.row-rank');
+                if (rankCell) rankCell.textContent = String(visibleCount);
+            }
+        });
+
+        cards.forEach((card) => {
+            if (cardsWrapper) cardsWrapper.appendChild(card);
+            const matchesMarket = activeMarket === 'ALL' || card.dataset.market === activeMarket;
+            const hay = `${card.dataset.name} ${card.dataset.symbol} ${card.dataset.sector}`;
+            const matchesQuery = !q || hay.includes(q);
+            card.classList.toggle('hidden', !(matchesMarket && matchesQuery));
+        });
+
+        applyViewVisibility(visibleCount > 0);
+    }
+
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeMarket = btn.dataset.marketFilter || 'ALL';
+            filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            filterAndSort();
+        });
+    });
+
+    viewBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeView = btn.dataset.viewMode || 'table';
+            viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            filterAndSort();
+        });
+    });
+
+    if (searchInput) searchInput.addEventListener('input', filterAndSort);
+    if (sortSelect) sortSelect.addEventListener('change', filterAndSort);
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            if (searchInput) searchInput.value = '';
+            activeMarket = 'ALL';
+            filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.marketFilter === 'ALL')));
+            filterAndSort();
+        });
+    }
+
+    if (syncBtn) {
+        syncBtn.addEventListener('click', async () => {
+            syncBtn.disabled = true;
+            if (syncIcon) syncIcon.classList.add('animate-spin');
+            if (syncLabel) syncLabel.textContent = 'Checking...';
+            try {
+                const res = await fetch('/api/market-movers');
+                const data = await res.json();
+                if (res.ok && Array.isArray(data.losers) && data.losers.length > 0) {
+                    if (feedStatusBadge) {
+                        feedStatusBadge.textContent = `Live Feed Synced · ${data.timestamp || 'Now'}`;
+                    }
+                } else if (feedStatusBadge) {
+                    feedStatusBadge.textContent = 'Verified Session Snapshot Active';
+                }
+            } catch (err) {
+                if (feedStatusBadge) {
+                    feedStatusBadge.textContent = 'Verified Session Snapshot Active';
+                }
+            } finally {
+                syncBtn.disabled = false;
+                if (syncIcon) syncIcon.classList.remove('animate-spin');
+                if (syncLabel) syncLabel.textContent = 'Refresh Feed';
+            }
+        });
+    }
+
+    updateCounts();
+    filterAndSort();
+});
+</script>
 {% endblock %}

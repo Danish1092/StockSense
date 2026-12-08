@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 flask_session/
+.env
+.tf/
+.vscode/

@@ -1,0 +1,390 @@
+/* ==========================================================================
+   StockSense Design System & Dual-Theme Tokens
+   - Light Mode (:root): Clean mint-tinted slate/white surfaces + emerald-600/700
+   - Dark Mode (html.dark): Signature obsidian-emerald fintech terminal aesthetic
+   ========================================================================== */
+
+:root {
+    --ss-bg: #f5f9f7;
+    --ss-bg-alt: #eaf2ee;
+    --ss-surface: rgba(255, 255, 255, 0.88);
+    --ss-surface-solid: #ffffff;
+    --ss-surface-hover: #eef8f3;
+    --ss-border: rgba(15, 23, 42, 0.12);
+    --ss-border-subtle: rgba(15, 23, 42, 0.06);
+    --ss-text: #0f172a;
+    --ss-text-secondary: #334155;
+    --ss-text-muted: #64748b;
+    --ss-accent: #059669;
+    --ss-accent-bright: #047857;
+    --ss-accent-soft: rgba(5, 150, 105, 0.11);
+    --ss-gain: #059669;
+    --ss-loss: #dc2626;
+    --ss-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+
+    /* Companion internal tokens */
+    --ss-gain-bg: rgba(5, 150, 105, 0.11);
+    --ss-gain-border: rgba(5, 150, 105, 0.25);
+    --ss-gain-text: #047857;
+    --ss-loss-bg: rgba(220, 38, 38, 0.10);
+    --ss-loss-border: rgba(220, 38, 38, 0.22);
+    --ss-loss-text: #b91c1c;
+    --ss-scrollbar-track: #edf3f0;
+    --ss-scrollbar-thumb: rgba(5, 150, 105, 0.42);
+    --ss-scrollbar-thumb-hover: rgba(4, 120, 87, 0.68);
+    color-scheme: light;
+}
+
+html.dark,
+html[data-theme="dark"] {
+    --ss-bg: #050a09;
+    --ss-bg-alt: #0b1311;
+    --ss-surface: rgba(13, 22, 19, 0.80);
+    --ss-surface-solid: #0e1815;
+    --ss-surface-hover: rgba(16, 185, 129, 0.09);
+    --ss-border: rgba(52, 211, 153, 0.16);
+    --ss-border-subtle: rgba(148, 163, 184, 0.10);
+    --ss-text: #f1f5f9;
+    --ss-text-secondary: #cbd5e1;
+    --ss-text-muted: #94a3b8;
+    --ss-accent: #10b981;
+    --ss-accent-bright: #34d399;
+    --ss-accent-soft: rgba(16, 185, 129, 0.15);
+    --ss-gain: #34d399;
+    --ss-loss: #fb7185;
+    --ss-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(16, 185, 129, 0.05);
+
+    /* Companion internal tokens */
+    --ss-gain-bg: rgba(16, 185, 129, 0.15);
+    --ss-gain-border: rgba(52, 211, 153, 0.28);
+    --ss-gain-text: #34d399;
+    --ss-loss-bg: rgba(244, 63, 94, 0.15);
+    --ss-loss-border: rgba(251, 113, 133, 0.28);
+    --ss-loss-text: #fb7185;
+    --ss-scrollbar-track: #070d0b;
+    --ss-scrollbar-thumb: rgba(16, 185, 129, 0.36);
+    --ss-scrollbar-thumb-hover: rgba(52, 211, 153, 0.62);
+    color-scheme: dark;
+}
+
+/* Base Document & Typography */
+html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--ss-bg);
+    color: var(--ss-text);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    background-color: transparent;
+    color: var(--ss-text);
+    position: relative;
+    overflow-x: hidden;
+    transition: color 0.22s ease;
+}
+
+::selection {
+    background-color: rgba(16, 185, 129, 0.28);
+    color: var(--ss-text);
+}
+
+/* Zero-FOUC Theme Toggle Icon Visibility */
+.ss-icon-sun {
+    display: none;
+}
+.ss-icon-moon {
+    display: block;
+}
+html.dark .ss-icon-sun,
+html[data-theme="dark"] .ss-icon-sun {
+    display: block;
+}
+html.dark .ss-icon-moon,
+html[data-theme="dark"] .ss-icon-moon {
+    display: none;
+}
+
+/* Subtle Ambient Emerald Radial Backdrop (replaces old white cursor circle) */
+.ss-ambient-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+    background:
+        radial-gradient(65rem 34rem at 50% -6rem, rgba(16, 185, 129, 0.11), transparent 70%),
+        radial-gradient(42rem 30rem at 92% 14%, rgba(5, 150, 105, 0.07), transparent 68%),
+        radial-gradient(40rem 32rem at 6% 82%, rgba(20, 184, 166, 0.06), transparent 70%);
+}
+
+html.dark .ss-ambient-backdrop,
+html[data-theme="dark"] .ss-ambient-backdrop {
+    background:
+        radial-gradient(68rem 36rem at 50% -8rem, rgba(16, 185, 129, 0.14), transparent 72%),
+        radial-gradient(45rem 32rem at 90% 18%, rgba(6, 95, 70, 0.16), transparent 70%),
+        radial-gradient(44rem 34rem at 8% 85%, rgba(4, 120, 87, 0.12), transparent 72%);
+}
+
+/* ==========================================================================
+   Reusable Fintech Component Classes
+   Note: Layout defaults use :where() so Tailwind utilities (p-*, rounded-*,
+   pl-10, text-*, etc.) override cleanly without specificity conflicts.
+   ========================================================================== */
+
+/* Card Surface */
+:where(.ss-card) {
+    border-radius: 1rem;
+}
+
+.ss-card {
+    background: var(--ss-surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--ss-border);
+    box-shadow: var(--ss-shadow);
+    color: var(--ss-text);
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Glassmorphic Panel */
+:where(.ss-glass) {
+    border-radius: 1rem;
+}
+
+.ss-glass {
+    background: var(--ss-surface);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--ss-border);
+    box-shadow: var(--ss-shadow);
+    color: var(--ss-text);
+}
+
+/* Form Input / Select / Textarea */
+:where(.ss-input) {
+    width: 100%;
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.ss-input {
+    background-color: var(--ss-surface-solid);
+    color: var(--ss-text);
+    border: 1px solid var(--ss-border);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.ss-input::placeholder {
+    color: var(--ss-text-muted);
+    opacity: 0.85;
+}
+
+.ss-input:hover:not(:disabled) {
+    border-color: rgba(16, 185, 129, 0.36);
+}
+
+.ss-input:focus {
+    outline: none;
+    border-color: var(--ss-accent);
+    box-shadow: 0 0 0 3px var(--ss-accent-soft);
+}
+
+.ss-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Primary Emerald Button */
+:where(.ss-btn-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-decoration: none;
+}
+
+.ss-btn-primary {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+}
+
+html.dark .ss-btn-primary,
+html[data-theme="dark"] .ss-btn-primary {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 6px 20px -4px rgba(16, 185, 129, 0.35);
+}
+
+.ss-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px -4px rgba(16, 185, 129, 0.42);
+}
+
+.ss-btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.ss-btn-primary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ss-accent-soft), 0 6px 18px -4px rgba(16, 185, 129, 0.4);
+}
+
+.ss-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Secondary Neutral/Emerald Button */
+:where(.ss-btn-secondary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-decoration: none;
+}
+
+.ss-btn-secondary {
+    background-color: var(--ss-surface-solid);
+    color: var(--ss-text);
+    border: 1px solid var(--ss-border);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.ss-btn-secondary:hover:not(:disabled) {
+    background-color: var(--ss-surface-hover);
+    border-color: var(--ss-accent);
+    color: var(--ss-accent-bright);
+}
+
+.ss-btn-secondary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ss-accent-soft);
+}
+
+.ss-btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Gain / Loss / Neutral Pill Badges */
+:where(.ss-badge-gain, .ss-badge-loss, .ss-badge-neutral) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ss-badge-gain {
+    background-color: var(--ss-gain-bg);
+    color: var(--ss-gain-text);
+    border: 1px solid var(--ss-gain-border);
+}
+
+.ss-badge-loss {
+    background-color: var(--ss-loss-bg);
+    color: var(--ss-loss-text);
+    border: 1px solid var(--ss-loss-border);
+}
+
+.ss-badge-neutral {
+    background-color: var(--ss-bg-alt);
+    color: var(--ss-text-secondary);
+    border: 1px solid var(--ss-border);
+}
+
+/* Fintech Data Table */
+.ss-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--ss-text);
+    font-size: 0.875rem;
+}
+
+:where(.ss-table thead th) {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.ss-table thead th {
+    background-color: var(--ss-bg-alt);
+    color: var(--ss-text-muted);
+    border-bottom: 1px solid var(--ss-border);
+}
+
+:where(.ss-table tbody td) {
+    padding: 0.875rem 1rem;
+}
+
+.ss-table tbody td {
+    color: var(--ss-text);
+    border-bottom: 1px solid var(--ss-border-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.ss-table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.ss-table tbody tr:hover {
+    background-color: var(--ss-surface-hover);
+}
+
+.ss-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Custom Dual-Theme Scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ss-scrollbar-thumb) var(--ss-scrollbar-track);
+}
+
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--ss-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--ss-scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid var(--ss-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--ss-scrollbar-thumb-hover);
+}

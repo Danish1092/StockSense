@@ -1,4 +1,5 @@
 import smtplib
+import ssl
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import os
@@ -8,10 +9,10 @@ load_dotenv()  # Load environment variables
 
 class EmailService:
     def __init__(self):
-        self.smtp_server = os.getenv('SMTP_SERVER')
-        self.smtp_port = int(os.getenv('SMTP_PORT'))
-        self.sender_email = os.getenv('SENDER_EMAIL')
-        self.sender_password = os.getenv('EMAIL_PASSWORD')
+        self.smtp_server = (os.getenv('SMTP_SERVER') or '').strip()
+        self.smtp_port = int(os.getenv('SMTP_PORT', '587'))
+        self.sender_email = (os.getenv('SENDER_EMAIL') or '').strip()
+        self.sender_password = (os.getenv('EMAIL_PASSWORD') or '').strip()
 
     def send_verification_email(self, to_email, verification_code):
         subject = "Verify Your StockSense Account"
@@ -22,7 +23,7 @@ class EmailService:
         
         This code will expire in 10 minutes.
         """
-        self._send_email(to_email, subject, body)
+        return self._send_email(to_email, subject, body)
 
     def send_password_reset_email(self, to_email, reset_code):
         subject = "Reset Your StockSense Password"
@@ -34,7 +35,7 @@ class EmailService:
         This code will expire in 10 minutes.
         If you didn't request this, please ignore this email.
         """
-        self._send_email(to_email, subject, body)
+        return self._send_email(to_email, subject, body)
 
     def _send_email(self, to_email, subject, body):
         msg = MIMEMultipart()
@@ -45,11 +46,12 @@ class EmailService:
         msg.attach(MIMEText(body, 'plain'))
 
         try:
-            server = smtplib.SMTP(self.smtp_server, self.smtp_port)
-            server.starttls()
-            server.login(self.sender_email, self.sender_password)
-            server.send_message(msg)
-            server.quit()
+            with smtplib.SMTP(self.smtp_server, self.smtp_port, timeout=20) as server:
+                server.ehlo()
+                server.starttls(context=ssl.create_default_context())
+                server.ehlo()
+                server.login(self.sender_email, self.sender_password)
+                server.send_message(msg)
             return True
         except Exception as e:
             print(f"Error sending email: {e}")

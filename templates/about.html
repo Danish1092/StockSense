@@ -1,262 +1,362 @@
 {% extends 'base.html' %}
 
-{% block styles %}
-    <style>
-        /* Base styles for glass effects */
-        .glass-effect {
-            background: rgba(17, 24, 39, 0.7);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(99, 179, 237, 0.1);
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-        }
-        .glass-card {
-            background: rgba(17, 24, 39, 0.6);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(99, 179, 237, 0.18);
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-            transition: all 0.3s ease;
-        }
-        .glass-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.45);
-        }
-        .gradient-bg {
-            background: linear-gradient(135deg, rgba(30, 64, 175, 0.95), rgba(17, 24, 39, 0.95));
-        }
-        body {
-            background: linear-gradient(45deg, #000000, #1a365d);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 2rem !important;
-                line-height: 1.2 !important;
-            }
-            h2 {
-                font-size: 1.75rem !important;
-            }
-            h3 {
-                font-size: 1.25rem !important;
-            }
-            p {
-                font-size: 1rem !important;
-            }
-        }
-        @media (max-width: 768px) {
-            .glass-card {
-                padding: 1.5rem !important;
-                margin: 0.5rem 0 !important;
-            }
-            a, button {
-                padding: 0.75rem !important;
-            }
-        }
-        @media (hover: hover) {
-            .glass-card:hover {
-                transform: translateY(-5px);
-            }
-        }
-        @media (hover: none) {
-            .glass-card:active {
-                transform: translateY(-2px);
-            }
-        }
-        * {
-            -webkit-overflow-scrolling: touch;
-        }
+{% block title %}About Us - StockSense{% endblock %}
 
-        body {
-            position: relative;
-            overflow-x: hidden;
-        }
-
-        .cursor-light {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100px;
-            height: 100px;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 60%);
-            border-radius: 50%;
-            pointer-events: none;
-            transform: translate(-50%, -50%);
-            z-index: 9999;
-        }
-    </style>
-{% endblock %}
+{% block styles %}{% endblock %}
 
 {% block content %}
+<div class="relative overflow-hidden">
+    <!-- Subtle Ambient Glow -->
+    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[46rem] h-[20rem] rounded-full bg-emerald-500/10 dark:bg-emerald-500/10 blur-3xl"></div>
+
     <!-- Hero Section -->
-    <div class="glass-effect border-b border-blue-900/20 text-blue-100 py-12 sm:py-20">
-        <div class="max-w-6xl mx-auto px-4 text-center">
-            <h1 class="text-4xl sm:text-5xl font-bold text-blue-200 leading-tight tracking-wide">StockSense</h1>
-        </div>
-    </div>
-
-    <!-- Project Overview Section -->
-    <div class="max-w-6xl mx-auto px-4 py-8 sm:py-16">
-        <div class="glass-card rounded-xl p-6 sm:p-8 hover:shadow-blue-900/20">
-            <h2 class="text-2xl sm:text-3xl font-bold text-blue-300 mb-6 tracking-wide">About StockSense</h2>
-            <div class="space-y-8 text-blue-200">
-                <div class="flex items-start space-x-6 hover:translate-x-2 transition-transform duration-300">
-                    <div class="bg-blue-800/40 p-4 rounded-lg glass-effect">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-xl font-semibold mb-2">Historical Data Analysis</h3>
-                        <p>We analyze years of historical stock data, including price movements, trading volumes, and market trends to identify patterns and correlations.</p>
-                    </div>
+    <section class="relative pt-12 pb-12 sm:pt-16 sm:pb-16 border-b border-slate-200/80 dark:border-emerald-500/15">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold tracking-wide uppercase mb-5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>AI-Driven Financial Intelligence</span>
                 </div>
-
-                <div class="flex items-start space-x-4">
-                    <div class="bg-blue-800 p-3 rounded-lg">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                    About <span class="text-emerald-600 dark:text-emerald-400">StockSense</span>
+                </h1>
+                <p class="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Bridging quantitative machine learning and accessible market analytics so every investor can interpret trends, multi-horizon forecasts, and real-time market signals with clarity.
+                </p>
+                <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <a href="{{ url_for('predict') }}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-semibold text-sm shadow-md shadow-emerald-600/20 dark:shadow-emerald-500/20 transition-all">
+                        <span>Explore Stock Forecasts</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                         </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-xl font-semibold mb-2 text-blue-300">Machine Learning Models</h3>
-                        <p>Our advanced ML algorithms process multiple data points including market sentiment, company financials, and global economic indicators to generate accurate predictions.</p>
-                    </div>
+                    </a>
+                    <a href="{{ url_for('faq') }}" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-slate-900/80 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 font-semibold text-sm transition-all">
+                        <span>Read Platform FAQ</span>
+                    </a>
                 </div>
+            </div>
 
-                <div class="flex items-start space-x-4">
-                    <div class="bg-blue-800 p-3 rounded-lg">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-xl font-semibold mb-2">Real-time Analysis</h3>
-                        <p>Our system continuously monitors market conditions and updates predictions in real-time, helping investors make informed decisions quickly.</p>
-                    </div>
+            <!-- Platform Highlights Strip -->
+            <div class="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200/90 dark:border-emerald-500/15 p-5 text-center shadow-sm">
+                    <div class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">XGBoost + LSTM</div>
+                    <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Hybrid ML Engine</div>
+                </div>
+                <div class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200/90 dark:border-emerald-500/15 p-5 text-center shadow-sm">
+                    <div class="font-mono text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">NSE &amp; NASDAQ</div>
+                    <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dual Market Coverage</div>
+                </div>
+                <div class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200/90 dark:border-emerald-500/15 p-5 text-center shadow-sm">
+                    <div class="font-mono text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Multi-Horizon</div>
+                    <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Time-Series Forecasts</div>
+                </div>
+                <div class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200/90 dark:border-emerald-500/15 p-5 text-center shadow-sm">
+                    <div class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">Live AI + News</div>
+                    <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Contextual Intelligence</div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- Updated Vision & Mission Section Side by Side with Device Compatibility -->
-    <div class="max-w-6xl mx-auto px-4 py-16">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <!-- Vision -->
-            <div class="glass-card rounded-xl p-6 transform transition duration-500 hover:scale-105 bg-gradient-to-r from-purple-800 via-purple-600 to-purple-500 shadow-lg shadow-purple-900/50">
-                <div class="flex items-center mb-4">
-                    <div class="bg-purple-700/40 p-3 rounded-lg mr-3 glass-effect">
-                        <svg class="w-6 h-6 text-purple-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                        </svg>
-                    </div>
-                    <h2 class="text-2xl font-bold text-purple-100">🌟 Vision</h2>
-                </div>
-                <p class="text-purple-100 text-sm leading-relaxed">
-                    Empower individuals with data-driven predictions and real-time financial intelligence to make confident investment decisions.
+    <!-- Core Capabilities & ML Architecture Showcase -->
+    <section class="py-14 sm:py-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="max-w-2xl mb-10">
+                <span class="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Architecture &amp; Capabilities</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    How StockSense turns market data into actionable foresight
+                </h2>
+                <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+                    A unified pipeline combining historical price engineering, ensemble machine learning, live market movers, and conversational AI.
                 </p>
             </div>
 
-            <!-- Mission -->
-            <div class="glass-card rounded-xl p-6 transform transition duration-500 hover:scale-105 bg-gradient-to-r from-green-800 via-green-600 to-green-500 shadow-lg shadow-green-900/50">
-                <div class="flex items-center mb-4">
-                    <div class="bg-green-700/40 p-3 rounded-lg mr-3 glass-effect">
-                        <svg class="w-6 h-6 text-green-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"></path>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Capability 1 -->
+                <div class="group rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 sm:p-7 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                         </svg>
                     </div>
-                    <h2 class="text-2xl font-bold text-green-100">🎯 Mission</h2>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">
+                        Historical Data Analysis
+                    </h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        We analyze years of historical stock data, including price movements, trading volumes, and market trends to identify patterns, volatility regimes, and cross-market correlations.
+                    </p>
                 </div>
-                <ul class="list-disc pl-5 text-green-100 text-sm leading-relaxed space-y-2">
-                    <li>Deliver accurate stock predictions using advanced machine learning models.</li>
-                    <li>Provide real-time insights on top gainers and losers.</li>
-                    <li>Offer reliable financial news from trusted sources.</li>
-                    <li>Ensure a fast, always-available platform for users.</li>
-                </ul>
+
+                <!-- Capability 2 -->
+                <div class="group rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 sm:p-7 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                            Hybrid Machine Learning Models
+                        </h3>
+                        <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                            LSTM &amp; XGBoost
+                        </span>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Our advanced ML algorithms combine gradient-boosted decision trees (XGBoost) for engineered technical features with Long Short-Term Memory (LSTM) neural networks for sequential time-series dependencies.
+                    </p>
+                </div>
+
+                <!-- Capability 3 -->
+                <div class="group rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 sm:p-7 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">
+                        Real-Time Market Analysis
+                    </h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Our system continuously monitors market conditions, top gainers, top losers, and live price feeds, updating insights dynamically to help investors make informed decisions quickly.
+                    </p>
+                </div>
+
+                <!-- Capability 4 -->
+                <div class="group rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 sm:p-7 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">
+                        AI Assistant &amp; Curated Newsroom
+                    </h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Pair quantitative charts with our live web-enriched AI Stock Assistant and regional/global financial news feeds to understand the catalysts behind sudden market moves.
+                    </p>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- Contributors Section with Expandable Read More -->
-    <div class="max-w-6xl mx-auto px-4 py-16">
-        <div class="glass-card rounded-xl p-8 transform hover:shadow-blue-900/20">
-            <h2 class="text-3xl font-bold text-blue-300 mb-12 text-center tracking-wide">Contributors</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-                <!-- Contributor 1 -->
-                <div class="glass-effect rounded-xl p-4 sm:p-6 transform transition duration-500 hover:scale-105 text-center">
-                    <img src="/static/images/narasareddy.jpg" alt="Narasareddy" class="w-24 h-24 mx-auto rounded-full mb-4">
-                    <h3 class="text-xl font-semibold text-blue-300 mb-3">Narasareddy</h3>
-                    <p class="text-blue-200 opacity-90 mt-3">Quant Research & ML Lead</p>
-                    <p class="text-blue-200" id="narasareddy-short">Builds stock prediction models... <a href="#" class="text-blue-300 underline" onclick="toggleContent('narasareddy')">Read more</a></p>
-                    <p class="text-blue-200 hidden" id="narasareddy-full">Builds stock prediction models, designs technical indicators, and analyzes market patterns using data science. <a href="#" class="text-blue-300 underline" onclick="toggleContent('narasareddy')">Show less</a></p>
+    <!-- Vision & Mission Section -->
+    <section class="py-10 sm:py-14">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Vision Card -->
+                <div class="rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 dark:from-emerald-950/50 dark:via-slate-900/90 dark:to-slate-900/80 border border-emerald-200/80 dark:border-emerald-500/25 p-7 sm:p-8 shadow-sm">
+                    <div class="flex items-center gap-3.5 mb-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 flex items-center justify-center shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Our North Star</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Vision</h2>
+                        </div>
+                    </div>
+                    <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                        Empower individuals with data-driven predictions and real-time financial intelligence to make confident, well-informed investment decisions across market cycles.
+                    </p>
                 </div>
 
-                <!-- Contributor 2 -->
-                <div class="glass-effect rounded-xl p-6 transform transition duration-500 hover:scale-105 text-center">
-                    <img src="/static/images/syed-danish.jpg" alt="Syed Danish" class="w-24 h-24 mx-auto rounded-full mb-4">
-                    <h3 class="text-xl font-semibold mb-3">Syed Danish</h3>
-                    <p class="text-blue-200 opacity-90 mt-3">Data Integration & API Engineer</p>
-                    <p class="text-blue-200" id="syed-danish-short">Handles real-time stock API connections... <a href="#" class="text-blue-300 underline" onclick="toggleContent('syed-danish')">Read more</a></p>
-                    <p class="text-blue-200 hidden" id="syed-danish-full">Handles real-time stock API connections, data pipelines, and backend logic for smooth and accurate market data flow. <a href="#" class="text-blue-300 underline" onclick="toggleContent('syed-danish')">Show less</a></p>
-                </div>
-
-                <!-- Contributor 3 -->
-                <div class="glass-effect rounded-xl p-6 transform transition duration-500 hover:scale-105 text-center">
-                    <img src="/static/images/owais-ahmed.jpg" alt="Owais Ahmed" class="w-24 h-24 mx-auto rounded-full mb-4">
-                    <h3 class="text-xl font-semibold mb-3">Owais Ahmed</h3>
-                    <p class="text-blue-200 opacity-90 mt-3">Frontend & Dashboard Engineer</p>
-                    <p class="text-blue-200" id="owais-ahmed-short">Creates clean dashboards, charts... <a href="#" class="text-blue-300 underline" onclick="toggleContent('owais-ahmed')">Read more</a></p>
-                    <p class="text-blue-200 hidden" id="owais-ahmed-full">Creates clean dashboards, charts, and user interfaces for viewing live prices, predictions, and insights. <a href="#" class="text-blue-300 underline" onclick="toggleContent('owais-ahmed')">Show less</a></p>
-                </div>
-
-                <!-- Contributor 4 -->
-                <div class="glass-effect rounded-xl p-6 transform transition duration-500 hover:scale-105 text-center">
-                    <img src="/static/images/priyanka.jpg" alt="Priyanka" class="w-24 h-24 mx-auto rounded-full mb-4">
-                    <h3 class="text-xl font-semibold mb-3">Priyanka</h3>
-                    <p class="text-blue-200 opacity-90 mt-3">Cloud & Reliability Engineer</p>
-                    <p class="text-blue-200" id="priyanka-short">Manages hosting, deployment, uptime... <a href="#" class="text-blue-300 underline" onclick="toggleContent('priyanka')">Read more</a></p>
-                    <p class="text-blue-200 hidden" id="priyanka-full">Manages hosting, deployment, uptime, server performance, and ensures the system runs fast and stable during market hours. <a href="#" class="text-blue-300 underline" onclick="toggleContent('priyanka')">Show less</a></p>
+                <!-- Mission Card -->
+                <div class="rounded-2xl bg-white/95 dark:bg-slate-900/85 border border-slate-200/90 dark:border-emerald-500/20 p-7 sm:p-8 shadow-sm">
+                    <div class="flex items-center gap-3.5 mb-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">What Drives Us</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Mission</h2>
+                        </div>
+                    </div>
+                    <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                        <li class="flex items-start gap-2.5">
+                            <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>Deliver accurate stock predictions using advanced machine learning models.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>Provide real-time insights on top gainers and losers.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>Offer reliable financial news from trusted sources.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>Ensure a fast, always-available platform for users.</span>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <script>
-        function toggleContent(id) {
-            const shortContent = document.getElementById(`${id}-short`);
-            const fullContent = document.getElementById(`${id}-full`);
+    <!-- Contributors / Engineering Team Section -->
+    <section class="py-14 sm:py-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">The Team Behind StockSense</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Contributors
+                </h2>
+                <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+                    Specialists across quantitative research, data engineering, dashboard design, and cloud reliability.
+                </p>
+            </div>
 
-            if (shortContent.classList.contains('hidden')) {
-                shortContent.classList.remove('hidden');
-                fullContent.classList.add('hidden');
-            } else {
-                shortContent.classList.add('hidden');
-                fullContent.classList.remove('hidden');
-            }
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Contributor 1: Narasareddy -->
+                <div class="rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 text-center shadow-sm hover:shadow-md transition-all flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white dark:text-slate-950 font-mono font-extrabold text-xl flex items-center justify-center shadow-md shadow-emerald-500/20 mb-4">
+                        NR
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Narasareddy</h3>
+                    <span class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                        Quant Research &amp; ML Lead
+                    </span>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed" id="narasareddy-short">
+                        Builds stock prediction models...
+                        <button type="button" onclick="toggleContent('narasareddy')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Read more
+                        </button>
+                    </p>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed hidden" id="narasareddy-full">
+                        Builds stock prediction models, designs technical indicators, and analyzes market patterns using data science.
+                        <button type="button" onclick="toggleContent('narasareddy')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Show less
+                        </button>
+                    </p>
+                </div>
+
+                <!-- Contributor 2: Syed Danish -->
+                <div class="rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 text-center shadow-sm hover:shadow-md transition-all flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-400 text-white dark:text-slate-950 font-mono font-extrabold text-xl flex items-center justify-center shadow-md shadow-emerald-500/20 mb-4">
+                        SD
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Syed Danish</h3>
+                    <span class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                        Data Integration &amp; API Engineer
+                    </span>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed" id="syed-danish-short">
+                        Handles real-time stock API connections...
+                        <button type="button" onclick="toggleContent('syed-danish')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Read more
+                        </button>
+                    </p>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed hidden" id="syed-danish-full">
+                        Handles real-time stock API connections, data pipelines, and backend logic for smooth and accurate market data flow.
+                        <button type="button" onclick="toggleContent('syed-danish')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Show less
+                        </button>
+                    </p>
+                </div>
+
+                <!-- Contributor 3: Owais Ahmed -->
+                <div class="rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 text-center shadow-sm hover:shadow-md transition-all flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white dark:text-slate-950 font-mono font-extrabold text-xl flex items-center justify-center shadow-md shadow-emerald-500/20 mb-4">
+                        OA
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Owais Ahmed</h3>
+                    <span class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                        Frontend &amp; Dashboard Engineer
+                    </span>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed" id="owais-ahmed-short">
+                        Creates clean dashboards, charts...
+                        <button type="button" onclick="toggleContent('owais-ahmed')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Read more
+                        </button>
+                    </p>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed hidden" id="owais-ahmed-full">
+                        Creates clean dashboards, charts, and user interfaces for viewing live prices, predictions, and insights.
+                        <button type="button" onclick="toggleContent('owais-ahmed')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Show less
+                        </button>
+                    </p>
+                </div>
+
+                <!-- Contributor 4: Priyanka -->
+                <div class="rounded-2xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-emerald-500/15 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 p-6 text-center shadow-sm hover:shadow-md transition-all flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-600 text-white dark:text-slate-950 font-mono font-extrabold text-xl flex items-center justify-center shadow-md shadow-emerald-500/20 mb-4">
+                        PR
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Priyanka</h3>
+                    <span class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                        Cloud &amp; Reliability Engineer
+                    </span>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed" id="priyanka-short">
+                        Manages hosting, deployment, uptime...
+                        <button type="button" onclick="toggleContent('priyanka')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Read more
+                        </button>
+                    </p>
+                    <p class="mt-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed hidden" id="priyanka-full">
+                        Manages hosting, deployment, uptime, server performance, and ensures the system runs fast and stable during market hours.
+                        <button type="button" onclick="toggleContent('priyanka')" class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline focus:outline-none">
+                            Show less
+                        </button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bottom CTA Banner -->
+    <section class="pb-16 pt-4">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-900/70 dark:via-slate-900 dark:to-emerald-950/80 border border-emerald-500/30 p-8 sm:p-12 text-center shadow-lg">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    Get Started with StockSense
+                </h2>
+                <p class="mt-3 text-emerald-50/90 dark:text-slate-300 max-w-xl mx-auto text-sm sm:text-base">
+                    Ready to transform your investment strategy with AI-powered insights, live movers, and interactive price forecasts?
+                </p>
+                <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <a href="{{ url_for('predict') }}" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 font-bold text-sm shadow-md transition-all">
+                        <span>Try StockSense Now</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                    </a>
+                    <a href="{{ url_for('chatbot') }}" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-700/50 hover:bg-emerald-700/70 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-white border border-white/25 dark:border-emerald-500/30 font-semibold text-sm transition-all">
+                        <span>Ask AI Assistant</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleContent(id) {
+        var shortContent = document.getElementById(id + '-short');
+        var fullContent = document.getElementById(id + '-full');
+        if (!shortContent || !fullContent) return;
+
+        if (shortContent.classList.contains('hidden')) {
+            shortContent.classList.remove('hidden');
+            fullContent.classList.add('hidden');
+        } else {
+            shortContent.classList.add('hidden');
+            fullContent.classList.remove('hidden');
         }
-
-        document.addEventListener("DOMContentLoaded", () => {
-            const cursorLight = document.createElement("div");
-            cursorLight.classList.add("cursor-light");
-            document.body.appendChild(cursorLight);
-
-            document.addEventListener("mousemove", (e) => {
-                cursorLight.style.top = `${e.clientY}px`;
-                cursorLight.style.left = `${e.clientX}px`;
-            });
-        });
-    </script>
-
-    <!-- Contact Section -->
-    <div class="glass-effect py-8 sm:py-16 mt-8 sm:mt-16">
-        <div class="max-w-6xl mx-auto px-4 text-center">
-            <h2 class="text-2xl sm:text-3xl font-bold text-blue-200 mb-4 sm:mb-8">Get Started with StockSense</h2>
-            <p class="text-blue-200 mb-6 sm:mb-8 text-base sm:text-lg">Ready to transform your investment strategy with AI-powered insights?</p>
-            <a href="/predict" class="inline-block glass-effect text-blue-100 px-6 sm:px-8 py-3 sm:py-4 rounded-lg hover:bg-blue-600/30 active:bg-blue-600/40 transition-all duration-300 transform hover:scale-105 active:scale-95 hover:shadow-lg hover:shadow-blue-500/20 touch-manipulation">
-                Try StockSense Now
-            </a>
-        </div>
-    </div>
+    }
+</script>
 {% endblock %}
